@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitPlan Benja & Maickol</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        darkbg: '#090d16',
+                        cardbg: '#111827',
+                        cardborder: '#1f2937',
+                        accent: '#10b981', // Emerald 500
+                        coach: '#8b5cf6',  // Violet 500
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090d16;
+            color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom scrollbar for clean look */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f2937;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #374151;
+        }
+        .tab-active {
+            border-bottom: 2px solid #10b981;
+            color: #10b981;
+        }
+        .coach-mode-active {
+            border-color: #8b5cf6 !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- Toast / Notification Banner (Replaces alert()) -->
+    <div id="toast" class="fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto md:w-96 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-gray-900 border border-emerald-500/50 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+            <div id="toast-icon" class="text-emerald-400 shrink-0">
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            </div>
+            <p id="toast-msg" class="text-sm font-medium"></p>
+        </div>
+    </div>
+
+    <!-- Custom Modal for Adding Exercise or Confirmations -->
+    <div id="modal-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-gray-900 border border-gray-800 rounded-3xl w-full max-w-md p-6 shadow-2xl transform scale-95 transition-transform" id="modal-box">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="modal-title" class="text-lg font-bold text-white">Agregar Ejercicio en Máquina</h3>
+                <button onclick="closeModal()" class="p-2 text-gray-400 hover:text-white rounded-xl hover:bg-gray-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="modal-content" class="space-y-4">
+                <!-- Dynamic Modal Content -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation & Role Switcher -->
+    <header class="sticky top-0 z-40 bg-gray-950/90 backdrop-blur-md border-b border-gray-800/80">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <i data-lucide="dumbbell" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">FitPlan <span class="text-emerald-400">Benja</span> & <span class="text-violet-400">Maickol</span></h1>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-gray-400">
+                        <span id="sync-status" class="flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Conectando nube...
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Role Switcher & WhatsApp Share -->
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+                <!-- Role Pill Toggle -->
+                <div class="bg-gray-900 p-1 rounded-2xl border border-gray-800 flex items-center">
+                    <button id="btn-role-benja" onclick="setRole('benja')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 bg-emerald-600 text-white shadow">
+                        <i data-lucide="user" class="w-3.5 h-3.5"></i> Modo Benja
+                    </button>
+                    <button id="btn-role-coach" onclick="setRole('coach')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 text-gray-400 hover:text-white">
+                        <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i> Modo Coach
+                    </button>
+                </div>
+
+                <!-- Share Summary Button -->
+                <button onclick="copySummaryToClipboard()" title="Copiar resumen para WhatsApp" class="p-2.5 rounded-2xl bg-gray-900 hover:bg-gray-800 border border-gray-800 text-emerald-400 transition-colors flex items-center gap-1.5 text-xs font-medium">
+                    <i data-lucide="share-2" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Resumen WhatsApp</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Role Context Banner -->
+        <div id="role-banner" class="bg-emerald-950/40 border-t border-emerald-900/50 px-4 py-1.5 text-center text-xs text-emerald-300">
+            Estás en <strong>Modo Benja</strong>: Marca tus ejercicios, anota tus pesos (kg) y registra tus hábitos diarios.
+        </div>
+
+        <!-- Main Section Navigation Tabs -->
+        <nav class="max-w-5xl mx-auto px-4 flex overflow-x-auto no-scrollbar border-t border-gray-800/60">
+            <button onclick="switchTab('rutina')" id="nav-rutina" class="tab-active px-4 py-3 text-sm font-semibold whitespace-nowrap flex items-center gap-2 transition-colors">
+                <i data-lucide="calendar-days" class="w-4 h-4"></i> Plan Semanal
+            </button>
+            <button onclick="switchTab('inbody')" id="nav-inbody" class="px-4 py-3 text-sm font-semibold text-gray-400 hover:text-gray-200 whitespace-nowrap flex items-center gap-2 transition-colors">
+                <i data-lucide="activity" class="w-4 h-4"></i> Perfil InBody & Peso
+            </button>
+            <button onclick="switchTab('habitos')" id="nav-habitos" class="px-4 py-3 text-sm font-semibold text-gray-400 hover:text-gray-200 whitespace-nowrap flex items-center gap-2 transition-colors">
+                <i data-lucide="utensils" class="w-4 h-4"></i> Guía Sin Calorías
+            </button>
+        </nav>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 pb-24">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: PLAN SEMANAL (MÁQUINAS + CARDIO + FEEDBACK COACH)  -->
+        <!-- ========================================================= -->
+        <section id="section-rutina" class="space-y-6">
+            <!-- Quick Gym Info Header -->
+            <div class="bg-gradient-to-r from-gray-900 via-gray-900 to-emerald-950/30 border border-gray-800 rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-2">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> 100% Peso Integrado (Smart Fit Plaza Puente Alto)
+                    </span>
+                    <h2 class="text-lg sm:text-xl font-bold text-white">Tu Semana de Recomposición</h2>
+                    <p class="text-xs sm:text-sm text-gray-400 mt-0.5">Sin peso libre para entrenar cómodo y seguro. Termina cada sesión con cardio de bajo impacto.</p>
+                </div>
+                <div class="flex items-center gap-3 bg-gray-950/60 px-4 py-3 rounded-2xl border border-gray-800/80 shrink-0">
+                    <div>
+                        <p class="text-[11px] uppercase tracking-wider text-gray-500 font-semibold">Progreso Semanal</p>
+                        <p id="weekly-progress-text" class="text-lg font-bold text-emerald-400">0 / 26 ejercicios</p>
+                    </div>
+                    <button onclick="resetWeeklyChecks()" title="Reiniciar checks para nueva semana" class="p-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs flex items-center gap-1">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Day Selector Pills -->
+            <div id="day-selector" class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Active Day Workout Card -->
+            <div id="active-day-container" class="space-y-6">
+                <!-- Populated dynamically by JS -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: PANEL DE INICIO / PERFIL INBODY & REGISTRO PESO    -->
+        <!-- ========================================================= -->
+        <section id="section-inbody" class="hidden space-y-6">
+            <!-- InBody Base Reference Card -->
+            <div class="bg-gray-900 border border-gray-800 rounded-3xl p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Evaluación Base InBody270</span>
+                        <h2 class="text-xl font-bold text-white">Perfil Corporal de Benja</h2>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-gray-800 text-gray-300 text-xs font-medium border border-gray-700">
+                        Fecha examen: 05/05/2026 • 170.5 cm
+                    </span>
+                </div>
+
+                <!-- 4 Key Metrics Grid -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+                    <div class="bg-gray-950/70 border border-gray-800/90 p-4 rounded-2xl">
+                        <p class="text-xs text-gray-400 mb-1">Peso Inicial</p>
+                        <p class="text-2xl font-extrabold text-white">74.9 <span class="text-sm font-normal text-gray-400">kg</span></p>
+                        <p class="text-[11px] text-amber-400 mt-1">Meta sugerida: ~68.0 kg</p>
+                    </div>
+                    <div class="bg-gray-950/70 border border-gray-800/90 p-4 rounded-2xl">
+                        <p class="text-xs text-gray-400 mb-1">Masa Musculoesquelética</p>
+                        <p class="text-2xl font-extrabold text-emerald-400">28.7 <span class="text-sm font-normal text-gray-400">kg</span></p>
+                        <p class="text-[11px] text-emerald-400/80 mt-1">Rango Normal (Conservar)</p>
+                    </div>
+                    <div class="bg-gray-950/70 border border-gray-800/90 p-4 rounded-2xl">
+                        <p class="text-xs text-gray-400 mb-1">Masa Grasa Corporal</p>
+                        <p class="text-2xl font-extrabold text-rose-400">23.3 <span class="text-sm font-normal text-gray-400">kg</span></p>
+                        <p class="text-[11px] text-rose-300/80 mt-1">31.1% Grasa Corporal</p>
+                    </div>
+                    <div class="bg-gray-950/70 border border-gray-800/90 p-4 rounded-2xl">
+                        <p class="text-xs text-gray-400 mb-1">Tasa Metabólica Basal</p>
+                        <p class="text-2xl font-extrabold text-sky-400">1,485 <span class="text-sm font-normal text-gray-400">kcal</span></p>
+                        <p class="text-[11px] text-gray-400 mt-1">Gasto mínimo en reposo</p>
+                    </div>
+                </div>
+
+                <!-- Recomposition Strategy Banner -->
+                <div class="bg-emerald-950/30 border border-emerald-800/40 rounded-2xl p-4 flex items-start gap-3">
+                    <i data-lucide="target" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
+                    <div class="text-xs sm:text-sm text-gray-300 space-y-1">
+                        <p class="font-semibold text-emerald-300">Estrategia de Recomposición (Sin obsesión):</p>
+                        <p>Tienes una buena base muscular (28.7 kg en rango normal). El objetivo es bajar grasa gradualmente hacia <strong>~68 kg</strong> manteniendo tus máquinas con buena técnica para proteger el músculo y usando el cardio inclinado como motor extra de gasto energético.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weight & Daily Note Logger -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Form -->
+                <div class="lg:col-span-5 bg-gray-900 border border-gray-800 rounded-3xl p-5 sm:p-6 h-fit">
+                    <h3 class="text-lg font-bold text-white mb-1 flex items-center gap-2">
+                        <i data-lucide="scale" class="w-5 h-5 text-emerald-400"></i> Registrar Peso y Nota
+                    </h3>
+                    <p class="text-xs text-gray-400 mb-4">Se guarda automáticamente con la fecha de hoy.</p>
+
+                    <form id="weight-form" onsubmit="handleAddWeight(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1.5">Peso Actual (kg)</label>
+                            <input type="number" step="0.1" min="40" max="200" id="input-weight" required placeholder="Ej: 76.2"
+                                class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-white font-semibold focus:outline-none focus:border-emerald-500 transition-colors">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1.5">Notas del día / Energía / Sensaciones</label>
+                            <textarea id="input-weight-note" rows="3" placeholder="Ej: Me sentí con buena energía hoy en la trotadora, dormí mejor..."
+                                class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500 transition-colors"></textarea>
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 px-4 rounded-2xl shadow-lg shadow-emerald-600/20 transition-all flex items-center justify-center gap-2">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i> Guardar Registro
+                        </button>
+                    </form>
+                </div>
+
+                <!-- History List -->
+                <div class="lg:col-span-7 bg-gray-900 border border-gray-800 rounded-3xl p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="history" class="w-5 h-5 text-sky-400"></i> Historial de Evolución
+                        </h3>
+                        <span id="weight-count" class="text-xs text-gray-400">0 registros</span>
+                    </div>
+                    <div id="weight-history-list" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: GUÍA PRÁCTICA DE ALIMENTACIÓN SIN CONTAR CALORÍAS  -->
+        <!-- ========================================================= -->
+        <section id="section-habitos" class="hidden space-y-6">
+            <div class="bg-gray-900 border border-gray-800 rounded-3xl p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Adaptado a tu casa familiar</span>
+                        <h2 class="text-xl font-bold text-white">Hábitos Diarios Sin Contar Calorías</h2>
+                        <p class="text-xs sm:text-sm text-gray-400 mt-1">Sin pesar comida y 100% libre de lácteos/queso, champiñones o coco. Marca tus logros de hoy:</p>
+                    </div>
+                    <div class="bg-gray-950 border border-gray-800 px-4 py-3 rounded-2xl flex items-center gap-3 shrink-0">
+                        <div>
+                            <p class="text-[11px] text-gray-400 uppercase font-semibold">Check-in de Hoy</p>
+                            <p id="habits-score" class="text-lg font-bold text-emerald-400">0 / 4 cumplidos</p>
+                        </div>
+                        <button onclick="resetHabits()" title="Reiniciar hábitos para un nuevo día" class="p-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-300">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4 Habit Cards -->
+                <div id="habits-checklist" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Populated dynamically -->
+                </div>
+
+                <!-- Extra Practical Tip Box -->
+                <div class="mt-6 bg-gray-950/80 border border-gray-800 rounded-2xl p-4 sm:p-5">
+                    <h4 class="text-sm font-bold text-white flex items-center gap-2 mb-2">
+                        <i data-lucide="lightbulb" class="w-4 h-4 text-amber-400"></i> ¿Por qué funciona esto cuando no cocinas tú?
+                    </h4>
+                    <ul class="text-xs sm:text-sm text-gray-400 space-y-2 list-disc list-inside">
+                        <li><strong class="text-gray-200">Proteína primero (Huevo):</strong> El huevo te mantiene satisfecho por horas y evita que comas 3 panes seguidos por ansiedad.</li>
+                        <li><strong class="text-gray-200">Reducción visual, no prohibición:</strong> Si en la once hay completos, sopaipillas o pan con cosas, comer la <em>mitad</em> de la porción habitual ya genera un déficit calórico real sin pelear con la comida de la casa.</li>
+                        <li><strong class="text-gray-200">Cero calorías líquidas:</strong> Cambiar bebida normal por agua o bebida zero ahorra fácilmente 300 a 500 kcal diarias sin esfuerzo.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Mobile Quick Bar -->
+    <footer class="fixed bottom-0 inset-x-0 bg-gray-950/95 backdrop-blur-md border-t border-gray-800 py-2 px-4 md:hidden z-30">
+        <div class="flex justify-around items-center">
+            <button onclick="switchTab('rutina')" id="mob-rutina" class="flex flex-col items-center gap-1 text-emerald-400 text-[11px] font-semibold">
+                <i data-lucide="dumbbell" class="w-5 h-5"></i> Rutina
+            </button>
+            <button onclick="switchTab('inbody')" id="mob-inbody" class="flex flex-col items-center gap-1 text-gray-400 text-[11px] font-semibold">
+                <i data-lucide="activity" class="w-5 h-5"></i> InBody / Peso
+            </button>
+            <button onclick="switchTab('habitos')" id="mob-habitos" class="flex flex-col items-center gap-1 text-gray-400 text-[11px] font-semibold">
+                <i data-lucide="check-square" class="w-5 h-5"></i> Hábitos
+            </button>
+            <button onclick="copySummaryToClipboard()" class="flex flex-col items-center gap-1 text-gray-400 text-[11px] font-semibold">
+                <i data-lucide="share-2" class="w-5 h-5"></i> Compartir
+            </button>
+        </div>
+    </footer>
+
+    <!-- Firebase & App Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. DEFAULT DATA (EXACTLY AS REQUESTED)
+        // ==========================================
+        const DEFAULT_ROUTINE = [
+            {
+                id: "viernes-arranque",
+                shortName: "Vie (Arranque)",
+                fullName: "Viernes • Día de Arranque (Full Body Adaptación)",
+                focus: "Empuje-Tracción suave en máquinas para activar sin dolor extremo",
+                isRest: false,
+                exercises: [
+                    { id: "va-1", name: "Press de pecho en máquina (Chest Press)", setsReps: "3 series x 12-15 reps", weight: "15", completed: false, benjaNote: "" },
+                    { id: "va-2", name: "Jalón al pecho (Lat Pulldown)", setsReps: "3 series x 12-15 reps", weight: "20", completed: false, benjaNote: "" },
+                    { id: "va-3", name: "Prensa de piernas (Leg Press)", setsReps: "3 series x 12-15 reps", weight: "40", completed: false, benjaNote: "" },
+                    { id: "va-4", name: "Remo sentado en máquina (Seated Row)", setsReps: "3 series x 12-15 reps", weight: "20", completed: false, benjaNote: "" },
+                    { id: "va-5", name: "Cardio final: Caminata inclinada en trotadora (vel. 4.5-5.0 km/h, incl. 6-8%)", setsReps: "20 min continuos", weight: "0", completed: false, benjaNote: "" }
+                ],
+                comments: [
+                    {
+                        id: "c-init-1",
+                        author: "Maickol (Coach)",
+                        role: "coach",
+                        text: "¡Mucho éxito en este primer día! No te preocupes por el peso, enfócate en sentir la máquina y controlar la bajada. Avísame cómo te sientes en la trotadora.",
+                        date: "Plan Inicial"
+                    }
+                ]
+            },
+            {
+                id: "lunes",
+                shortName: "Lunes",
+                fullName: "Lunes • Tren Superior A (Pecho, Espalda y Hombros)",
+                focus: "Máquinas guiadas de torso + cardio de bajo impacto",
+                isRest: false,
+                exercises: [
+                    { id: "lu-1", name: "Press de pecho en máquina", setsReps: "3 x 12", weight: "15", completed: false, benjaNote: "" },
+                    { id: "lu-2", name: "Pec Deck (aperturas en máquina)", setsReps: "3 x 12-15", weight: "15", completed: false, benjaNote: "" },
+                    { id: "lu-3", name: "Jalón al pecho (Lat Pulldown)", setsReps: "3 x 12", weight: "25", completed: false, benjaNote: "" },
+                    { id: "lu-4", name: "Remo sentado en máquina", setsReps: "3 x 12", weight: "20", completed: false, benjaNote: "" },
+                    { id: "lu-5", name: "Press de hombros en máquina", setsReps: "3 x 12", weight: "10", completed: false, benjaNote: "" },
+                    { id: "lu-6", name: "Cardio final: Bicicleta estática o trotadora inclinada", setsReps: "20-25 min", weight: "0", completed: false, benjaNote: "" }
+                ],
+                comments: []
+            },
+            {
+                id: "martes",
+                shortName: "Martes",
+                fullName: "Martes • Tren Inferior (Piernas y Core en máquina)",
+                focus: "Trabajo seguro de piernas en máquina + caminata suave",
+                isRest: false,
+                exercises: [
+                    { id: "ma-1", name: "Prensa de piernas (Leg Press)", setsReps: "3 x 12-15", weight: "50", completed: false, benjaNote: "" },
+                    { id: "ma-2", name: "Extensión de cuádriceps (Leg Extension)", setsReps: "3 x 12-15", weight: "20", completed: false, benjaNote: "" },
+                    { id: "ma-3", name: "Curl femoral tumbado o sentado (Leg Curl)", setsReps: "3 x 12-15", weight: "20", completed: false, benjaNote: "" },
+                    { id: "ma-4", name: "Abductores y Aductores en máquina", setsReps: "3 x 15", weight: "25", completed: false, benjaNote: "" },
+                    { id: "ma-5", name: "Cardio final: Caminata suave en trotadora (sin inclinación excesiva tras piernas)", setsReps: "20 min", weight: "0", completed: false, benjaNote: "" }
+                ],
+                comments: []
+            },
+            {
+                id: "jueves",
+                shortName: "Jueves",
+                fullName: "Jueves • Tren Superior B + Brazos (Máquina/Polea)",
+                focus: "Espalda, pecho inclinado y brazos en polea",
+                isRest: false,
+                exercises: [
+                    { id: "ju-1", name: "Jalón al pecho agarre neutro o estrecho", setsReps: "3 x 12", weight: "25", completed: false, benjaNote: "" },
+                    { id: "ju-2", name: "Press de pecho inclinado en máquina", setsReps: "3 x 12", weight: "15", completed: false, benjaNote: "" },
+                    { id: "ju-3", name: "Remo en máquina", setsReps: "3 x 12", weight: "20", completed: false, benjaNote: "" },
+                    { id: "ju-4", name: "Extensión de tríceps en polea", setsReps: "3 x 12-15", weight: "15", completed: false, benjaNote: "" },
+                    { id: "ju-5", name: "Curl de bíceps en máquina o polea", setsReps: "3 x 12-15", weight: "10", completed: false, benjaNote: "" },
+                    { id: "ju-6", name: "Cardio final: Caminata inclinada en trotadora", setsReps: "25 min", weight: "0", completed: false, benjaNote: "" }
+                ],
+                comments: []
+            },
+            {
+                id: "viernes-regular",
+                shortName: "Vie (Regular)",
+                fullName: "Viernes • Full Body Metabólico + Cardio",
+                focus: "Cierre de semana con gasto calórico alto y bajo impacto",
+                isRest: false,
+                exercises: [
+                    { id: "vr-1", name: "Prensa de piernas", setsReps: "3 x 15", weight: "50", completed: false, benjaNote: "" },
+                    { id: "vr-2", name: "Press de pecho en máquina", setsReps: "3 x 12", weight: "15", completed: false, benjaNote: "" },
+                    { id: "vr-3", name: "Jalón al pecho", setsReps: "3 x 12", weight: "25", completed: false, benjaNote: "" },
+                    { id: "vr-4", name: "Elevaciones de talones en prensa (pantorrillas)", setsReps: "3 x 15", weight: "40", completed: false, benjaNote: "" },
+                    { id: "vr-5", name: "Cardio final: Trotadora inclinada o elíptica", setsReps: "25-30 min", weight: "0", completed: false, benjaNote: "" }
+                ],
+                comments: []
+            },
+            {
+                id: "descanso",
+                shortName: "Mié/Sáb/Dom",
+                fullName: "Días de Recuperación Activa (Miércoles, Sábado y Domingo)",
+                focus: "Descanso muscular, estudio y caminata ligera opcional",
+                isRest: true,
+                exercises: [
+                    { id: "de-1", name: "Caminata ligera al aire libre o pasos diarios (opcional)", setsReps: "20-30 min suaves", weight: "0", completed: false, benjaNote: "" },
+                    { id: "de-2", name: "Estiramientos suaves de espalda y cuello (post-estudio en PC)", setsReps: "5-10 min", weight: "0", completed: false, benjaNote: "" }
+                ],
+                comments: []
+            }
+        ];
+
+        const DEFAULT_HABITS = [
+            {
+                id: "hab-1",
+                title: "Desayuno con proteína (Huevo en casa)",
+                desc: "Priorizar 2-3 huevos revueltos o duros + 1 pan en vez de 2-3 panes solos con margarina.",
+                icon: "egg",
+                done: false
+            },
+            {
+                id: "hab-2",
+                title: "Regla del plato y mitad en la once",
+                desc: "Almuerzo: mitad ensalada/verduras si hay, ¼ proteína, ¼ carbohidrato. En la once, comer la mitad de la porción de chatarra.",
+                icon: "pie-chart",
+                done: false
+            },
+            {
+                id: "hab-3",
+                title: "Hidratación sin azúcar",
+                desc: "Reemplazar bebidas azucaradas o jugos con azúcar por agua o versiones zero.",
+                icon: "droplets",
+                done: false
+            },
+            {
+                id: "hab-4",
+                title: "Control de picoteo nocturno frente al PC",
+                desc: "Mientras estudias en el computador, usar café solo, té o agua en vez de galletas o pan extra.",
+                icon: "coffee",
+                done: false
+            }
+        ];
+
+        const DEFAULT_WEIGHT_HISTORY = [
+            {
+                id: "w-base",
+                date: "05/05/2026 (InBody Base)",
+                weight: 74.9,
+                note: "Evaluación inicial InBody270. Grasa: 23.3 kg (31.1%) | Músculo: 28.7 kg."
+            }
+        ];
+
+        // ==========================================
+        // 2. APPLICATION STATE & FIREBASE SETUP
+        // ==========================================
+        let state = {
+            role: "benja", // 'benja' | 'coach'
+            activeTab: "rutina",
+            selectedDayId: "viernes-arranque",
+            routine: JSON.parse(JSON.stringify(DEFAULT_ROUTINE)),
+            habits: JSON.parse(JSON.stringify(DEFAULT_HABITS)),
+            weightHistory: JSON.parse(JSON.stringify(DEFAULT_WEIGHT_HISTORY))
+        };
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let sharedDocRef = null;
+        let isRemoteUpdate = false;
+
+        // Initialize Firebase using mandatory environment globals & strict path rules
+        async function initCloudSync() {
+            const statusEl = document.getElementById("sync-status");
+            try {
+                if (typeof __firebase_config === "undefined" || !__firebase_config) {
+                    statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400"></span> Modo Local Activo`;
+                    return;
+                }
+
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const appId = typeof __app_id !== "undefined" ? __app_id : "fitplan-benja-maickol";
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // RULE 3: Authenticate FIRST before any Firestore operation
+                if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                if (!currentUser) return;
+
+                // RULE 1: Strict public collaborative path so both Benja & Coach can edit/comment
+                sharedDocRef = doc(db, "artifacts", appId, "public", "data", "fitplan_shared", "benja_maickol_plan");
+
+                // Check if document exists; if not, seed with initial routine
+                const snap = await getDoc(sharedDocRef);
+                if (!snap.exists()) {
+                    await setDoc(sharedDocRef, {
+                        routine: state.routine,
+                        habits: state.habits,
+                        weightHistory: state.weightHistory,
+                        updatedAt: new Date().toISOString()
+                    });
+                }
+
+                // Real-time listener with error callback
+                onSnapshot(sharedDocRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        isRemoteUpdate = true;
+                        if (data.routine) state.routine = data.routine;
+                        if (data.habits) state.habits = data.habits;
+                        if (data.weightHistory) state.weightHistory = data.weightHistory;
+                        renderAll();
+                        isRemoteUpdate = false;
+                    }
+                    statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Nube Sincronizada`;
+                }, (error) => {
+                    console.error("Error en sincronización:", error);
+                    statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Error de red`;
+                });
+
+            } catch (err) {
+                console.error("Firebase init error:", err);
+                statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Sin conexión nube`;
+            }
+        }
+
+        async function saveToCloud() {
+            if (isRemoteUpdate) return;
+            renderAll();
+            if (!db || !currentUser || !sharedDocRef) return;
+            try {
+                await setDoc(sharedDocRef, {
+                    routine: state.routine,
+                    habits: state.habits,
+                    weightHistory: state.weightHistory,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+            } catch (err) {
+                console.error("Error guardando en la nube:", err);
+                showToast("No se pudo sincronizar con la nube.", "error");
+            }
+        }
+
+        // ==========================================
+        // 3. UI HELPERS (TOAST & MODAL)
+        // ==========================================
+        window.showToast = function(msg, type = "success") {
+            const toast = document.getElementById("toast");
+            const msgEl = document.getElementById("toast-msg");
+            const iconEl = document.getElementById("toast-icon");
+
+            msgEl.textContent = msg;
+            if (type === "coach") {
+                iconEl.className = "text-violet-400 shrink-0";
+            } else if (type === "error") {
+                iconEl.className = "text-rose-400 shrink-0";
+            } else {
+                iconEl.className = "text-emerald-400 shrink-0";
+            }
+
+            toast.classList.remove("translate-y-24", "opacity-0");
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add("translate-y-24", "opacity-0");
+            }, 3200);
+        };
+
+        window.openModal = function(title, htmlContent) {
+            document.getElementById("modal-title").textContent = title;
+            document.getElementById("modal-content").innerHTML = htmlContent;
+            const overlay = document.getElementById("modal-overlay");
+            overlay.classList.remove("hidden");
+            overlay.classList.add("flex");
+            lucide.createIcons();
+        };
+
+        window.closeModal = function() {
+            const overlay = document.getElementById("modal-overlay");
+            overlay.classList.add("hidden");
+            overlay.classList.remove("flex");
+        };
+
+        // ==========================================
+        // 4. ROLE & TAB NAVIGATION
+        // ==========================================
+        window.setRole = function(role) {
+            state.role = role;
+            const btnBenja = document.getElementById("btn-role-benja");
+            const btnCoach = document.getElementById("btn-role-coach");
+            const banner = document.getElementById("role-banner");
+
+            if (role === "benja") {
+                btnBenja.className = "px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 bg-emerald-600 text-white shadow";
+                btnCoach.className = "px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 text-gray-400 hover:text-white";
+                banner.className = "bg-emerald-950/40 border-t border-emerald-900/50 px-4 py-1.5 text-center text-xs text-emerald-300";
+                banner.innerHTML = `Estás en <strong>Modo Benja</strong>: Marca tus ejercicios, anota tus pesos (kg) y registra tus hábitos diarios.`;
+                showToast("Cambiado a Modo Benja", "success");
+            } else {
+                btnCoach.className = "px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 bg-violet-600 text-white shadow";
+                btnBenja.className = "px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 text-gray-400 hover:text-white";
+                banner.className = "bg-violet-950/50 border-t border-violet-800/60 px-4 py-1.5 text-center text-xs text-violet-200";
+                banner.innerHTML = `Estás en <strong>Modo Coach (Preparador Físico)</strong>: Revisa las cargas de Benja, ajusta series/reps y deja feedback técnico.`;
+                showToast("Cambiado a Modo Coach (Maickol)", "coach");
+            }
+            renderAll();
+        };
+
+        window.switchTab = function(tabName) {
+            state.activeTab = tabName;
+            ["rutina", "inbody", "habitos"].forEach(t => {
+                const sec = document.getElementById(`section-${t}`);
+                const nav = document.getElementById(`nav-${t}`);
+                const mob = document.getElementById(`mob-${t}`);
+
+                if (t === tabName) {
+                    sec.classList.remove("hidden");
+                    nav.classList.add("tab-active");
+                    nav.classList.remove("text-gray-400");
+                    if (mob) {
+                        mob.classList.add("text-emerald-400");
+                        mob.classList.remove("text-gray-400");
+                    }
+                } else {
+                    sec.classList.add("hidden");
+                    nav.classList.remove("tab-active");
+                    nav.classList.add("text-gray-400");
+                    if (mob) {
+                        mob.classList.remove("text-emerald-400");
+                        mob.classList.add("text-gray-400");
+                    }
+                }
+            });
+        };
+
+        // ==========================================
+        // 5. WORKOUT ROUTINE LOGIC & RENDERING
+        // ==========================================
+        window.selectDay = function(dayId) {
+            state.selectedDayId = dayId;
+            renderRoutine();
+        };
+
+        window.toggleExerciseCheck = function(dayId, exId) {
+            const day = state.routine.find(d => d.id === dayId);
+            if (!day) return;
+            const ex = day.exercises.find(e => e.id === exId);
+            if (!ex) return;
+            ex.completed = !ex.completed;
+            if (ex.completed) {
+                showToast("¡Ejercicio completado! Sigue así 💪");
+            }
+            saveToCloud();
+        };
+
+        window.updateExerciseField = function(dayId, exId, field, value) {
+            const day = state.routine.find(d => d.id === dayId);
+            if (!day) return;
+            const ex = day.exercises.find(e => e.id === exId);
+            if (!ex) return;
+            ex[field] = value;
+            saveToCloud();
+        };
+
+        window.openAddExerciseModal = function(dayId) {
+            const html = `
+                <form onsubmit="handleAddExercise(event, '${dayId}')" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">Nombre de la máquina o cardio</label>
+                        <input type="text" id="new-ex-name" required placeholder="Ej: Remo convergente en máquina"
+                            class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1">Series x Reps / Tiempo</label>
+                            <input type="text" id="new-ex-sets" required placeholder="Ej: 3 x 12"
+                                class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1">Peso inicial (kg)</label>
+                            <input type="text" id="new-ex-weight" value="15"
+                                class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-gray-400 hover:bg-gray-800">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Agregar al día</button>
+                    </div>
+                </form>
+            `;
+            openModal("Agregar Ejercicio al Día", html);
+        };
+
+        window.handleAddExercise = function(e, dayId) {
+            e.preventDefault();
+            const name = document.getElementById("new-ex-name").value.trim();
+            const setsReps = document.getElementById("new-ex-sets").value.trim();
+            const weight = document.getElementById("new-ex-weight").value.trim() || "0";
+
+            const day = state.routine.find(d => d.id === dayId);
+            if (day && name) {
+                day.exercises.push({
+                    id: "ex-" + Date.now(),
+                    name,
+                    setsReps,
+                    weight,
+                    completed: false,
+                    benjaNote: ""
+                });
+                closeModal();
+                showToast("Ejercicio agregado a la rutina");
+                saveToCloud();
+            }
+        };
+
+        window.confirmDeleteExercise = function(dayId, exId, exName) {
+            const html = `
+                <p class="text-sm text-gray-300">¿Seguro que deseas quitar <strong>"${exName}"</strong> de este día?</p>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-gray-400 hover:bg-gray-800">Cancelar</button>
+                    <button onclick="deleteExercise('${dayId}', '${exId}')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white">Sí, quitar</button>
+                </div>
+            `;
+            openModal("Quitar Ejercicio", html);
+        };
+
+        window.deleteExercise = function(dayId, exId) {
+            const day = state.routine.find(d => d.id === dayId);
+            if (day) {
+                day.exercises = day.exercises.filter(e => e.id !== exId);
+                closeModal();
+                showToast("Ejercicio eliminado");
+                saveToCloud();
+            }
+        };
+
+        window.resetWeeklyChecks = function() {
+            const html = `
+                <p class="text-sm text-gray-300">¿Quieres desmarcar todos los ejercicios completados para comenzar una nueva semana (conservando tus pesos y comentarios)?</p>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-gray-400 hover:bg-gray-800">Cancelar</button>
+                    <button onclick="executeResetChecks()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Reiniciar Semana</button>
+                </div>
+            `;
+            openModal("Nueva Semana de Entrenamiento", html);
+        };
+
+        window.executeResetChecks = function() {
+            state.routine.forEach(day => {
+                day.exercises.forEach(ex => ex.completed = false);
+            });
+            closeModal();
+            showToast("¡Checks reiniciados para una nueva semana!");
+            saveToCloud();
+        };
+
+        // ==========================================
+        // 6. COACH & BENJA COMMENTS PER DAY
+        // ==========================================
+        window.handleAddComment = function(e, dayId) {
+            e.preventDefault();
+            const input = document.getElementById(`comment-input-${dayId}`);
+            const text = input.value.trim();
+            if (!text) return;
+
+            const day = state.routine.find(d => d.id === dayId);
+            if (!day) return;
+
+            const isCoach = state.role === "coach";
+            const now = new Date();
+            const dateStr = now.toLocaleDateString("es-CL", { day: "2-digit", month: "short" }) + " " + now.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+
+            day.comments.push({
+                id: "com-" + Date.now(),
+                author: isCoach ? "Maickol (Coach PF)" : "Benja",
+                role: state.role,
+                text,
+                date: dateStr
+            });
+
+            input.value = "";
+            showToast(isCoach ? "Feedback del Coach publicado" : "Comentario guardado", isCoach ? "coach" : "success");
+            saveToCloud();
+        };
+
+        window.deleteComment = function(dayId, commentId) {
+            const day = state.routine.find(d => d.id === dayId);
+            if (!day) return;
+            day.comments = day.comments.filter(c => c.id !== commentId);
+            showToast("Comentario eliminado");
+            saveToCloud();
+        };
+
+        function renderRoutine() {
+            // Calculate total progress (excluding rest day optional tasks)
+            let totalEx = 0;
+            let doneEx = 0;
+            state.routine.forEach(d => {
+                if (!d.isRest) {
+                    totalEx += d.exercises.length;
+                    doneEx += d.exercises.filter(e => e.completed).length;
+                }
+            });
+            document.getElementById("weekly-progress-text").textContent = `${doneEx} / ${totalEx} ejercicios`;
+
+            // Render Day Selector Pills
+            const selectorEl = document.getElementById("day-selector");
+            selectorEl.innerHTML = state.routine.map(day => {
+                const isSelected = day.id === state.selectedDayId;
+                const dayDone = day.exercises.filter(e => e.completed).length;
+                const dayTotal = day.exercises.length;
+                const allDone = dayTotal > 0 && dayDone === dayTotal;
+
+                let btnClass = "p-2.5 sm:p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ";
+                if (isSelected) {
+                    btnClass += state.role === "coach"
+                        ? "bg-violet-950/50 border-violet-500 text-white shadow-lg shadow-violet-500/10"
+                        : "bg-emerald-950/50 border-emerald-500 text-white shadow-lg shadow-emerald-500/10";
+                } else {
+                    btnClass += "bg-gray-900 border-gray-800 text-gray-400 hover:border-gray-700 hover:text-gray-200";
+                }
+
+                return `
+                    <button onclick="selectDay('${day.id}')" class="${btnClass}">
+                        <div class="flex items-center justify-between w-full mb-1">
+                            <span class="text-xs font-bold truncate">${day.shortName}</span>
+                            ${allDone ? `<i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>` : ''}
+                        </div>
+                        <div class="flex items-center justify-between w-full text-[11px] opacity-80">
+                            <span>${dayDone}/${dayTotal}</span>
+                            ${day.comments.length > 0 ? `<span class="flex items-center gap-0.5 text-violet-400"><i data-lucide="message-square" class="w-3 h-3"></i>${day.comments.length}</span>` : ''}
+                        </div>
+                    </button>
+                `;
+            }).join("");
+
+            // Render Active Day Card
+            const activeDay = state.routine.find(d => d.id === state.selectedDayId) || state.routine[0];
+            const containerEl = document.getElementById("active-day-container");
+
+            const exercisesHtml = activeDay.exercises.map(ex => {
+                const isCardio = ex.name.toLowerCase().includes("cardio") || ex.name.toLowerCase().includes("caminata") || ex.name.toLowerCase().includes("estiramientos");
+                return `
+                    <div class="bg-gray-950/70 border ${ex.completed ? 'border-emerald-500/40 bg-emerald-950/10' : 'border-gray-800/90'} rounded-2xl p-4 transition-all">
+                        <div class="flex items-start gap-3">
+                            <!-- Checkbox -->
+                            <button onclick="toggleExerciseCheck('${activeDay.id}', '${ex.id}')"
+                                class="mt-0.5 w-6 h-6 rounded-xl border-2 flex items-center justify-center shrink-0 transition-all ${ex.completed ? 'bg-emerald-500 border-emerald-500 text-gray-950' : 'border-gray-600 hover:border-emerald-400'}">
+                                ${ex.completed ? '<i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>' : ''}
+                            </button>
+
+                            <!-- Exercise Info & Editable Inputs -->
+                            <div class="flex-1 min-w-0 space-y-3">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <h4 class="font-semibold text-sm sm:text-base ${ex.completed ? 'line-through text-gray-400' : 'text-white'}">
+                                            ${ex.name}
+                                        </h4>
+                                        <span class="inline-block mt-1 text-xs px-2.5 py-0.5 rounded-lg ${isCardio ? 'bg-sky-500/10 text-sky-400 border border-sky-500/20' : 'bg-gray-800 text-gray-300'}">
+                                            ${ex.setsReps}
+                                        </span>
+                                    </div>
+                                    <button onclick="confirmDeleteExercise('${activeDay.id}', '${ex.id}', '${ex.name.replace(/'/g, "\\'")}')"
+                                        title="Quitar ejercicio" class="p-1.5 text-gray-500 hover:text-rose-400 rounded-lg hover:bg-gray-800/60 transition-colors">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+
+                                <!-- Editable Controls Grid -->
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-1">
+                                    <!-- Weight (kg) -->
+                                    <div class="sm:col-span-3">
+                                        <label class="block text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-1">
+                                            ${isCardio ? 'Nivel / Incl.' : 'Peso (kg)'}
+                                        </label>
+                                        <div class="relative">
+                                            <input type="text" value="${ex.weight}"
+                                                onchange="updateExerciseField('${activeDay.id}', '${ex.id}', 'weight', this.value)"
+                                                class="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold text-emerald-400 focus:outline-none focus:border-emerald-500">
+                                        </div>
+                                    </div>
+
+                                    <!-- Sets / Reps (Editable especially by Coach or Benja) -->
+                                    <div class="sm:col-span-4">
+                                        <label class="block text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-1">
+                                            Series / Reps
+                                        </label>
+                                        <input type="text" value="${ex.setsReps}"
+                                            onchange="updateExerciseField('${activeDay.id}', '${ex.id}', 'setsReps', this.value)"
+                                            class="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-1.5 text-xs sm:text-sm text-gray-200 focus:outline-none focus:border-violet-500">
+                                    </div>
+
+                                    <!-- Benja Note per Exercise -->
+                                    <div class="sm:col-span-5">
+                                        <label class="block text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-1">
+                                            Nota de Benja
+                                        </label>
+                                        <input type="text" value="${ex.benjaNote || ''}" placeholder="Ej: Subir a 20kg la próxima..."
+                                            onchange="updateExerciseField('${activeDay.id}', '${ex.id}', 'benjaNote', this.value)"
+                                            class="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-1.5 text-xs sm:text-sm text-gray-300 placeholder-gray-600 focus:outline-none focus:border-emerald-500">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            // Comments Thread for Active Day
+            const commentsHtml = activeDay.comments.length === 0
+                ? `<p class="text-xs text-gray-500 italic py-2">Aún no hay comentarios para este día. ¡Deja el primero!</p>`
+                : activeDay.comments.map(c => {
+                    const isCoachMsg = c.role === "coach";
+                    return `
+                        <div class="p-3.5 rounded-2xl border ${isCoachMsg ? 'bg-violet-950/25 border-violet-500/30' : 'bg-gray-950/80 border-gray-800'} space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold ${isCoachMsg ? 'text-violet-300' : 'text-emerald-400'} flex items-center gap-1">
+                                        <i data-lucide="${isCoachMsg ? 'award' : 'user'}" class="w-3.5 h-3.5"></i> ${c.author}
+                                    </span>
+                                    <span class="text-[10px] text-gray-500">${c.date}</span>
+                                </div>
+                                <button onclick="deleteComment('${activeDay.id}', '${c.id}')" class="text-gray-600 hover:text-rose-400 p-1">
+                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                            <p class="text-xs sm:text-sm text-gray-200 leading-relaxed">${c.text}</p>
+                        </div>
+                    `;
+                }).join("");
+
+            const isCoach = state.role === "coach";
+
+            containerEl.innerHTML = `
+                <!-- Workout List Card -->
+                <div class="bg-gray-900 border border-gray-800 rounded-3xl p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-800 pb-4">
+                        <div>
+                            <h3 class="text-lg sm:text-xl font-bold text-white">${activeDay.fullName}</h3>
+                            <p class="text-xs sm:text-sm text-gray-400 mt-0.5">${activeDay.focus}</p>
+                        </div>
+                        <button onclick="openAddExerciseModal('${activeDay.id}')"
+                            class="px-3.5 py-2 rounded-2xl bg-gray-800 hover:bg-gray-700 text-emerald-400 text-xs font-semibold flex items-center gap-1.5 self-start sm:self-auto transition-colors">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Agregar Ejercicio
+                        </button>
+                    </div>
+
+                    <div class="space-y-3">
+                        ${exercisesHtml}
+                    </div>
+                </div>
+
+                <!-- Coach & Benja Feedback Board for this Day -->
+                <div class="bg-gray-900 border ${isCoach ? 'border-violet-500/50' : 'border-gray-800'} rounded-3xl p-5 sm:p-6 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h4 class="text-base font-bold text-white flex items-center gap-2">
+                                <i data-lucide="message-square-plus" class="w-5 h-5 text-violet-400"></i>
+                                Tablero de Feedback & Comentarios del Día
+                            </h4>
+                            <p class="text-xs text-gray-400">Espacio para recomendaciones técnicas de Maickol o dudas de Benja.</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${isCoach ? 'bg-violet-500/20 text-violet-300' : 'bg-emerald-500/20 text-emerald-300'}">
+                            Escribiendo como: ${isCoach ? 'Coach (Maickol)' : 'Benja'}
+                        </span>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        ${commentsHtml}
+                    </div>
+
+                    <form onsubmit="handleAddComment(event, '${activeDay.id}')" class="flex flex-col sm:flex-row gap-2 pt-2">
+                        <input type="text" id="comment-input-${activeDay.id}" required
+                            placeholder="${isCoach ? 'Escribe una corrección técnica, ajuste de peso o mensaje de ánimo...' : 'Escribe cómo sentiste el entrenamiento de hoy...'}"
+                            class="flex-1 bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none ${isCoach ? 'focus:border-violet-500' : 'focus:border-emerald-500'}">
+                        <button type="submit"
+                            class="px-5 py-3 rounded-2xl font-semibold text-sm text-white transition-all flex items-center justify-center gap-2 shrink-0 ${isCoach ? 'bg-violet-600 hover:bg-violet-500 shadow-lg shadow-violet-600/20' : 'bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-600/20'}">
+                            <i data-lucide="send" class="w-4 h-4"></i> Enviar
+                        </button>
+                    </form>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 7. INBODY & WEIGHT HISTORY LOGIC
+        // ==========================================
+        window.handleAddWeight = function(e) {
+            e.preventDefault();
+            const weightVal = parseFloat(document.getElementById("input-weight").value);
+            const noteVal = document.getElementById("input-weight-note").value.trim();
+
+            if (isNaN(weightVal)) return;
+
+            const todayStr = new Date().toLocaleDateString("es-CL", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric"
+            });
+
+            state.weightHistory.unshift({
+                id: "w-" + Date.now(),
+                date: todayStr,
+                weight: weightVal,
+                note: noteVal || "Sin notas adicionales."
+            });
+
+            document.getElementById("input-weight").value = "";
+            document.getElementById("input-weight-note").value = "";
+            showToast(`Peso registrado: ${weightVal} kg`);
+            saveToCloud();
+        };
+
+        window.deleteWeightEntry = function(id) {
+            state.weightHistory = state.weightHistory.filter(w => w.id !== id);
+            showToast("Registro eliminado");
+            saveToCloud();
+        };
+
+        function renderWeightHistory() {
+            const listEl = document.getElementById("weight-history-list");
+            const countEl = document.getElementById("weight-count");
+            countEl.textContent = `${state.weightHistory.length} registros`;
+
+            listEl.innerHTML = state.weightHistory.map((item, idx) => {
+                const diffFromBase = (item.weight - 74.9).toFixed(1);
+                const diffNum = parseFloat(diffFromBase);
+                let badgeHtml = "";
+                if (item.id !== "w-base") {
+                    if (diffNum < 0) {
+                        badgeHtml = `<span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">${diffFromBase} kg vs InBody</span>`;
+                    } else if (diffNum > 0) {
+                        badgeHtml = `<span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">+${diffFromBase} kg vs InBody</span>`;
+                    } else {
+                        badgeHtml = `<span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-300">Igual al base</span>`;
+                    }
+                }
+
+                return `
+                    <div class="bg-gray-950/70 border border-gray-800/90 p-4 rounded-2xl flex items-start justify-between gap-3">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-lg font-extrabold text-white">${item.weight} kg</span>
+                                <span class="text-xs text-gray-400">• ${item.date}</span>
+                                ${badgeHtml}
+                            </div>
+                            <p class="text-xs sm:text-sm text-gray-300">${item.note}</p>
+                        </div>
+                        ${item.id !== "w-base" ? `
+                            <button onclick="deleteWeightEntry('${item.id}')" class="text-gray-600 hover:text-rose-400 p-1.5 rounded-lg">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // ==========================================
+        // 8. NUTRITION HABITS CHECKLIST LOGIC
+        // ==========================================
+        window.toggleHabit = function(habitId) {
+            const h = state.habits.find(item => item.id === habitId);
+            if (!h) return;
+            h.done = !h.done;
+            if (h.done) {
+                showToast("¡Hábito cumplido hoy! Paso a paso 🌟");
+            }
+            saveToCloud();
+        };
+
+        window.resetHabits = function() {
+            state.habits.forEach(h => h.done = false);
+            showToast("Checklist de hábitos listo para hoy");
+            saveToCloud();
+        };
+
+        function renderHabits() {
+            const doneCount = state.habits.filter(h => h.done).length;
+            document.getElementById("habits-score").textContent = `${doneCount} / ${state.habits.length} cumplidos`;
+
+            const container = document.getElementById("habits-checklist");
+            container.innerHTML = state.habits.map(h => `
+                <div onclick="toggleHabit('${h.id}')"
+                    class="cursor-pointer p-4 sm:p-5 rounded-2xl border transition-all flex items-start gap-3.5 ${h.done ? 'bg-emerald-950/25 border-emerald-500/50' : 'bg-gray-950/70 border-gray-800 hover:border-gray-700'}">
+                    <div class="mt-0.5 w-6 h-6 rounded-xl border-2 flex items-center justify-center shrink-0 transition-all ${h.done ? 'bg-emerald-500 border-emerald-500 text-gray-950' : 'border-gray-600'}">
+                        ${h.done ? '<i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>' : ''}
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="${h.icon}" class="w-4 h-4 ${h.done ? 'text-emerald-400' : 'text-gray-400'}"></i>
+                            <h4 class="font-bold text-sm sm:text-base ${h.done ? 'text-emerald-300 line-through' : 'text-white'}">${h.title}</h4>
+                        </div>
+                        <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">${h.desc}</p>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        // ==========================================
+        // 9. EXPORT / WHATSAPP SUMMARY CLIPBOARD
+        // ==========================================
+        window.copySummaryToClipboard = function() {
+            const latestWeight = state.weightHistory[0];
+            const activeDay = state.routine.find(d => d.id === state.selectedDayId) || state.routine[0];
+            const doneHabits = state.habits.filter(h => h.done).length;
+
+            let summary = `💪 *Resumen FitPlan Benja & Maickol*\n`;
+            summary += `⚖️ Último peso: *${latestWeight.weight} kg* (${latestWeight.date})\n`;
+            summary += `🥗 Hábitos sin calorías hoy: *${doneHabits}/${state.habits.length}*\n\n`;
+            summary += `🏋️‍♂️ *${activeDay.fullName}*\n`;
+
+            activeDay.exercises.forEach(ex => {
+                const check = ex.completed ? "✅" : "⬜";
+                const weightInfo = ex.weight && ex.weight !== "0" ? ` (${ex.weight} kg)` : "";
+                const noteInfo = ex.benjaNote ? ` — _Nota: ${ex.benjaNote}_` : "";
+                summary += `${check} ${ex.name} [${ex.setsReps}]${weightInfo}${noteInfo}\n`;
+            });
+
+            if (activeDay.comments.length > 0) {
+                const lastComment = activeDay.comments[activeDay.comments.length - 1];
+                summary += `\n💬 *Último comentario (${lastComment.author}):* "${lastComment.text}"\n`;
+            }
+
+            summary += `\n🔗 Link de la app: ${window.location.href}`;
+
+            // Use document.execCommand('copy') as mandated for iframe compatibility
+            const tempTextArea = document.createElement("textarea");
+            tempTextArea.value = summary;
+            tempTextArea.style.position = "fixed";
+            tempTextArea.style.left = "-9999px";
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            try {
+                document.execCommand("copy");
+                showToast("¡Resumen y link copiados! Listo para pegar en WhatsApp 📲");
+            } catch (err) {
+                showToast("No se pudo copiar automáticamente", "error");
+            }
+            document.body.removeChild(tempTextArea);
+        };
+
+        // ==========================================
+        // 10. INITIALIZE & RENDER ALL
+        // ==========================================
+        function renderAll() {
+            renderRoutine();
+            renderWeightHistory();
+            renderHabits();
+            lucide.createIcons();
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            renderAll();
+            initCloudSync();
+        });
+    </script>
+</body>
+</html>
