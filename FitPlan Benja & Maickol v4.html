@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitPlan Benja & Maickol v4</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        appbg: '#0b0f14',
+                        appcard: '#141b24',
+                        appcard2: '#1a2330',
+                        appborder: '#253142',
+                        emeraldAccent: '#10b981',
+                        amberAccent: '#f59e0b',
+                        skyAccent: '#0ea5e9'
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            background-color: #0b0f14;
+            color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0b0f14; }
+        ::-webkit-scrollbar-thumb { background: #253142; border-radius: 9999px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- Toast Notification (No alert/confirm used) -->
+    <div id="toast" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 transform -translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toast-box" class="bg-appcard border border-emerald-500/50 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+            <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+            <p id="toast-msg" class="text-sm font-medium leading-snug"></p>
+        </div>
+    </div>
+
+    <!-- Universal Modal -->
+    <div id="modal-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-appcard border border-appborder rounded-3xl w-full max-w-lg p-5 sm:p-6 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-appborder sticky top-0 bg-appcard z-10">
+                <h3 id="modal-title" class="text-lg font-bold text-white">Modal</h3>
+                <button onclick="closeModal()" class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-appcard2 transition-colors" aria-label="Cerrar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div id="modal-body" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- Hidden file input for JSON Import -->
+    <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="handleImportJSONFile(event)">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 bg-appbg/95 backdrop-blur-md border-b border-appborder">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand & Real Sync Status -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 5v14M18 5v14M3 8v8M21 8v8M6 12h12"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-extrabold text-sm sm:text-base tracking-tight text-white truncate">
+                            FitPlan <span class="text-emerald-400">Benja</span> & <span class="text-sky-400">Maickol</span>
+                        </h1>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">v4</span>
+                    </div>
+                    <!-- Always-visible Sync Status Pill -->
+                    <button onclick="openSyncModal()" id="sync-status-btn" class="flex items-center gap-1.5 text-[11px] font-semibold mt-0.5 text-amber-400 hover:opacity-80 transition-opacity truncate max-w-full">
+                        <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+                        <span id="sync-label" class="truncate">Iniciando...</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Role Switcher & Action Buttons -->
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+                <div class="bg-appcard p-1 rounded-2xl border border-appborder flex items-center">
+                    <button id="btn-role-benja" onclick="setRole('benja')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow">
+                        Benja
+                    </button>
+                    <button id="btn-role-maickol" onclick="setRole('maickol')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-gray-400 hover:text-white">
+                        Coach Maickol
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button onclick="openSyncModal()" title="Sync y Respaldo" class="px-3 py-2 rounded-2xl bg-appcard hover:bg-appcard2 border border-appborder text-sky-400 text-xs font-bold flex items-center gap-1.5 transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+                        <span class="hidden sm:inline">Sync / Respaldo</span>
+                    </button>
+                    <button onclick="copyWhatsAppSummary()" title="Resumen WhatsApp" class="px-3 py-2 rounded-2xl bg-appcard hover:bg-appcard2 border border-appborder text-emerald-400 text-xs font-bold flex items-center gap-1.5 transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+                        <span class="hidden sm:inline">WhatsApp</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Role Context Strip -->
+        <div id="role-banner" class="bg-emerald-950/40 border-t border-emerald-900/50 px-4 py-1 text-center text-[11px] text-emerald-300 font-medium">
+            Modo <strong>Benja</strong>: Todo se guarda al instante en tu teléfono y se sincroniza seguro a la nube.
+        </div>
+
+        <!-- Desktop Tabs -->
+        <nav class="hidden md:flex max-w-5xl mx-auto px-4 border-t border-appborder/70 gap-1">
+            <button onclick="switchTab('semana')" id="desk-tab-semana" class="px-4 py-3 text-sm font-bold border-b-2 border-emerald-500 text-emerald-400 transition-colors">Semana</button>
+            <button onclick="switchTab('plantillas')" id="desk-tab-plantillas" class="px-4 py-3 text-sm font-bold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors">Plantillas</button>
+            <button onclick="switchTab('inbody')" id="desk-tab-inbody" class="px-4 py-3 text-sm font-bold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors">InBody & Peso</button>
+            <button onclick="switchTab('comida')" id="desk-tab-comida" class="px-4 py-3 text-sm font-bold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors">Comida</button>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 py-4 pb-28 md:pb-12">
+
+        <!-- TAB 1: SEMANA -->
+        <section id="section-semana" class="space-y-4">
+            <!-- Calendar Header Card -->
+            <div class="bg-appcard border border-appborder rounded-3xl p-4 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="flex items-center justify-between sm:justify-start gap-2">
+                        <button onclick="changeWeek(-1)" class="p-2.5 rounded-2xl bg-appbg hover:bg-appcard2 border border-appborder text-gray-300 transition-colors" aria-label="Semana anterior">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                        </button>
+                        <div class="text-center sm:text-left px-2">
+                            <div class="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
+                                <span id="week-title-display" class="font-extrabold text-sm sm:text-base text-white">Sem 53 · 28 Dic – 3 Ene 2027</span>
+                                <span id="week-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Actual</span>
+                            </div>
+                            <p class="text-[11px] text-gray-400 mt-0.5">Local-First • Historial independiente por semana ISO</p>
+                        </div>
+                        <button onclick="changeWeek(1)" class="p-2.5 rounded-2xl bg-appbg hover:bg-appcard2 border border-appborder text-gray-300 transition-colors" aria-label="Semana siguiente">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+                        <button onclick="goToToday()" class="px-3 py-2 rounded-2xl bg-appbg hover:bg-appcard2 border border-appborder text-xs font-bold text-gray-200 transition-colors">
+                            Hoy
+                        </button>
+                        <button onclick="openPlanWeekModal()" class="px-3.5 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 transition-all">
+                            Planificar Semana
+                        </button>
+                        <div class="bg-appbg border border-appborder px-3 py-1.5 rounded-2xl text-xs font-bold">
+                            <span class="text-gray-400 font-medium">Avance:</span>
+                            <span id="week-progress-text" class="text-emerald-400 ml-1">0/0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7-Day Selector -->
+                <div id="day-pills" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+            </div>
+
+            <!-- Active Day Container -->
+            <div id="active-day-container" class="space-y-4"></div>
+        </section>
+
+        <!-- TAB 2: PLANTILLAS -->
+        <section id="section-plantillas" class="hidden space-y-4">
+            <div class="bg-appcard border border-appborder rounded-3xl p-4 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">100% Máquinas Integradas + Cardio</span>
+                        <h2 class="text-xl font-extrabold text-white">Plantillas de Entrenamiento</h2>
+                        <p class="text-xs text-gray-400 mt-0.5">Edita tus rutinas base aquí. Al aplicarlas a un día, heredan tus últimos pesos registrados.</p>
+                    </div>
+                    <button onclick="openCreateTemplateModal()" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 self-start sm:self-auto shrink-0">
+                        + Nueva Plantilla
+                    </button>
+                </div>
+
+                <div id="template-tabs" class="flex flex-wrap gap-2 pb-3 border-b border-appborder"></div>
+                <div id="template-editor" class="space-y-4"></div>
+            </div>
+        </section>
+
+        <!-- TAB 3: INBODY & PESO -->
+        <section id="section-inbody" class="hidden space-y-4">
+            <div class="bg-appcard border border-appborder rounded-3xl p-4 sm:p-6 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Evaluación Real InBody270</span>
+                        <h2 class="text-xl font-extrabold text-white">Perfil Corporal de Benja</h2>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-appbg border border-appborder text-xs text-gray-300 font-medium">
+                        Fecha base: 05/05/2026
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="bg-appbg border border-appborder p-4 rounded-2xl">
+                        <p class="text-xs text-gray-400">Peso Base</p>
+                        <p class="text-2xl font-extrabold text-white mt-0.5">74.9 <span class="text-xs font-normal text-gray-400">kg</span></p>
+                    </div>
+                    <div class="bg-appbg border border-appborder p-4 rounded-2xl">
+                        <p class="text-xs text-gray-400">Músculo Esquelético</p>
+                        <p class="text-2xl font-extrabold text-emerald-400 mt-0.5">28.7 <span class="text-xs font-normal text-gray-400">kg</span></p>
+                    </div>
+                    <div class="bg-appbg border border-appborder p-4 rounded-2xl">
+                        <p class="text-xs text-gray-400">Grasa Corporal</p>
+                        <p class="text-2xl font-extrabold text-amber-400 mt-0.5">23.3 <span class="text-xs font-normal text-gray-400">kg (31.1%)</span></p>
+                    </div>
+                    <div class="bg-appbg border border-appborder p-4 rounded-2xl">
+                        <p class="text-xs text-gray-400">TMB (Metabolismo)</p>
+                        <p class="text-2xl font-extrabold text-sky-400 mt-0.5">1,485 <span class="text-xs font-normal text-gray-400">kcal</span></p>
+                    </div>
+                </div>
+
+                <!-- Bar Chart -->
+                <div class="bg-appbg border border-appborder rounded-2xl p-4">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <h3 class="text-sm font-bold text-white">Evolución de Peso</h3>
+                        <span id="weight-diff-badge" class="text-xs font-bold text-emerald-400">Base: 74.9 kg</span>
+                    </div>
+                    <div id="weight-chart" class="w-full overflow-x-auto"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-5 bg-appcard border border-appborder rounded-3xl p-4 sm:p-6 h-fit">
+                    <h3 class="text-base font-bold text-white mb-3">Registrar Nuevo Pesaje</h3>
+                    <form onsubmit="handleAddWeight(event)" class="space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-300 mb-1">Peso (kg) *</label>
+                                <input type="number" step="0.1" min="40" max="200" id="input-weight" required placeholder="Ej: 74.2"
+                                    class="w-full bg-appbg border border-appborder rounded-2xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-300 mb-1">% Grasa (opc.)</label>
+                                <input type="number" step="0.1" min="5" max="60" id="input-fat" placeholder="Ej: 30.4"
+                                    class="w-full bg-appbg border border-appborder rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1">Nota (opcional)</label>
+                            <input type="text" id="input-weight-note" placeholder="Ej: En ayunas, con más energía"
+                                class="w-full bg-appbg border border-appborder rounded-2xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg shadow-emerald-600/20 transition-all">
+                            Guardar Pesaje
+                        </button>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-7 bg-appcard border border-appborder rounded-3xl p-4 sm:p-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-base font-bold text-white">Historial de Pesajes</h3>
+                        <span id="weight-count" class="text-xs text-gray-400">0 registros</span>
+                    </div>
+                    <div id="weight-history-list" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: COMIDA -->
+        <section id="section-comida" class="hidden space-y-4">
+            <div class="bg-appcard border border-appborder rounded-3xl p-4 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Sin leche, queso ni champiñones</span>
+                        <h2 class="text-xl font-extrabold text-white">Guía de Comidas Práctica</h2>
+                        <p class="text-xs text-gray-400 mt-0.5">Adaptada a vivir con tus padres: sin contar calorías, editable a tu ritmo.</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <div class="bg-appbg border border-appborder px-3 py-2 rounded-2xl text-xs font-bold text-emerald-400" id="habits-score">0/0</div>
+                        <button onclick="resetHabitsChecks()" class="px-3 py-2 rounded-2xl bg-appcard2 hover:bg-gray-700 border border-appborder text-xs font-bold text-gray-200">
+                            Reiniciar Día
+                        </button>
+                        <button onclick="openAddHabitModal()" class="px-3 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+                            + Hábito
+                        </button>
+                    </div>
+                </div>
+
+                <div id="habits-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Fixed Mobile Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-appbg/95 backdrop-blur-md border-t border-appborder z-30 px-2 py-2">
+        <div class="grid grid-cols-4 gap-1">
+            <button onclick="switchTab('semana')" id="mob-tab-semana" class="flex flex-col items-center gap-1 py-1.5 rounded-xl text-emerald-400 text-[11px] font-bold">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span>Semana</span>
+            </button>
+            <button onclick="switchTab('plantillas')" id="mob-tab-plantillas" class="flex flex-col items-center gap-1 py-1.5 rounded-xl text-gray-400 text-[11px] font-bold">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+                <span>Plantillas</span>
+            </button>
+            <button onclick="switchTab('inbody')" id="mob-tab-inbody" class="flex flex-col items-center gap-1 py-1.5 rounded-xl text-gray-400 text-[11px] font-bold">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                <span>InBody</span>
+            </button>
+            <button onclick="switchTab('comida')" id="mob-tab-comida" class="flex flex-col items-center gap-1 py-1.5 rounded-xl text-gray-400 text-[11px] font-bold">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                <span>Comida</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        // ============================================================
+        // 1. CONSTANTS & DEFAULT DATA (100% Integrated Machines + Cardio)
+        // ============================================================
+        const STORAGE_KEY = 'fitplan_bm_v4_state';
+        const DEFAULT_DB_URL = 'https://fitplan-bm-default-rtdb.firebaseio.com';
+        const DEFAULT_ROOM_ID = 'benja-maickol-2026';
+
+        const DAY_SHORT = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+        const DAY_FULL = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+        function uid(prefix = 'id') {
+            return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+        }
+
+        const DEFAULT_TEMPLATES = {
+            'pecho-triceps': {
+                id: 'pecho-triceps',
+                name: 'Pecho / Tríceps',
+                focus: 'Empuje en máquinas guiadas + polea + caminadora inclinada',
+                exercises: [
+                    { id: 'pt-1', name: 'Chest Press Máquina', defaultSets: 3, defaultReps: '10-12', defaultWeight: 20, includeWarmup: true, note: 'Asiento a altura media del pecho, bajar controlado' },
+                    { id: 'pt-2', name: 'Peck Deck / Aperturas Máquina', defaultSets: 3, defaultReps: '12', defaultWeight: 15, includeWarmup: false, note: 'Controlar la vuelta sin chocar placas' },
+                    { id: 'pt-3', name: 'Press Hombro Máquina', defaultSets: 3, defaultReps: '10-12', defaultWeight: 15, includeWarmup: false, note: 'Espalda siempre apoyada en el respaldo' },
+                    { id: 'pt-4', name: 'Extensión Tríceps Polea (cuerda)', defaultSets: 3, defaultReps: '12-15', defaultWeight: 15, includeWarmup: false, note: 'Codos fijos pegados al torso' },
+                    { id: 'pt-5', name: 'Caminadora Inclinada', defaultSets: 1, defaultReps: '20 min', defaultWeight: 0, includeWarmup: false, note: 'Inclinación 10-12%, sin afirmarse' }
+                ]
+            },
+            'espalda-biceps': {
+                id: 'espalda-biceps',
+                name: 'Espalda / Bíceps',
+                focus: 'Tracción postural en máquinas y poleas + cardio',
+                exercises: [
+                    { id: 'eb-1', name: 'Jalón al Pecho Polea', defaultSets: 3, defaultReps: '10-12', defaultWeight: 25, includeWarmup: true, note: 'Sacar pecho y llevar barra a la parte alta' },
+                    { id: 'eb-2', name: 'Remo Sentado Máquina/Polea', defaultSets: 3, defaultReps: '10-12', defaultWeight: 25, includeWarmup: false, note: 'Juntar escápulas atrás sin balancear' },
+                    { id: 'eb-3', name: 'Face Pull Polea', defaultSets: 3, defaultReps: '12-15', defaultWeight: 10, includeWarmup: false, note: 'Llevar cuerda hacia la frente abriendo codos' },
+                    { id: 'eb-4', name: 'Curl Bíceps Polea', defaultSets: 3, defaultReps: '12', defaultWeight: 10, includeWarmup: false, note: 'Subida limpia sin impulsar con el hombro' },
+                    { id: 'eb-5', name: 'Caminadora Inclinada', defaultSets: 1, defaultReps: '20 min', defaultWeight: 0, includeWarmup: false, note: 'Paso constante moderado' }
+                ]
+            },
+            'pierna': {
+                id: 'pierna',
+                name: 'Pierna',
+                focus: 'Tren inferior completo guiado en máquinas + cardio suave',
+                exercises: [
+                    { id: 'pi-1', name: 'Prensa de Piernas 45°/Horizontal', defaultSets: 3, defaultReps: '10-12', defaultWeight: 60, includeWarmup: true, note: 'Lumbar firme apoyada, no bloquear rodillas' },
+                    { id: 'pi-2', name: 'Extensión de Cuádriceps Máquina', defaultSets: 3, defaultReps: '12-15', defaultWeight: 25, includeWarmup: true, note: 'Pausa de 1 segundo arriba' },
+                    { id: 'pi-3', name: 'Curl Femoral Sentado/Tumbado', defaultSets: 3, defaultReps: '12', defaultWeight: 20, includeWarmup: false, note: 'No despegar la cadera del asiento/banco' },
+                    { id: 'pi-4', name: 'Aductores Máquina', defaultSets: 2, defaultReps: '15', defaultWeight: 30, includeWarmup: false, note: 'Movimiento controlado sin golpear placas' },
+                    { id: 'pi-5', name: 'Abductores Máquina', defaultSets: 2, defaultReps: '15', defaultWeight: 30, includeWarmup: false, note: 'Pausa breve en apertura' },
+                    { id: 'pi-6', name: 'Gemelos en Máquina', defaultSets: 3, defaultReps: '15', defaultWeight: 30, includeWarmup: false, note: 'Rango completo arriba y abajo' },
+                    { id: 'pi-7', name: 'Bicicleta o Caminadora', defaultSets: 1, defaultReps: '15 min', defaultWeight: 0, includeWarmup: false, note: 'Resistencia suave para soltar piernas' }
+                ]
+            },
+            'full-body-cardio': {
+                id: 'full-body-cardio',
+                name: 'Full Body + Cardio',
+                focus: 'Cuerpo completo en máquinas + bloque principal de cardio',
+                exercises: [
+                    { id: 'fb-1', name: 'Chest Press Máquina', defaultSets: 3, defaultReps: '12', defaultWeight: 20, includeWarmup: true, note: 'Controlar el regreso' },
+                    { id: 'fb-2', name: 'Jalón al Pecho', defaultSets: 3, defaultReps: '12', defaultWeight: 25, includeWarmup: false, note: 'Bajar suave hacia el pecho alto' },
+                    { id: 'fb-3', name: 'Prensa de Piernas', defaultSets: 3, defaultReps: '12', defaultWeight: 60, includeWarmup: false, note: 'Pies al ancho de hombros' },
+                    { id: 'fb-4', name: 'Extensión Tríceps Polea', defaultSets: 3, defaultReps: '12-15', defaultWeight: 15, includeWarmup: false, note: 'Extensión completa sin mover hombros' },
+                    { id: 'fb-5', name: 'Caminadora Inclinada (20 min)', defaultSets: 1, defaultReps: '20 min', defaultWeight: 0, includeWarmup: false, note: 'Ritmo constante para gasto calórico' }
+                ]
+            }
+        };
+
+        const DEFAULT_HABITS = [
+            { id: 'h-1', title: 'Priorizar huevo o jamón cuando haya', desc: 'Si hay huevos o jamón en casa, úsalos como base de proteína en el desayuno u once.', done: false },
+            { id: 'h-2', title: 'Pan de molde tostado con capa fina', desc: 'Tostar 2 rebanadas y usar capa fina si solo hay paté o margarina (evitar exceso).', done: false },
+            { id: 'h-3', title: 'Regla del 70% en almuerzo y once', desc: 'Come la misma comida familiar de tus padres, sirviéndote cerca del 70% de tu porción habitual.', done: false },
+            { id: 'h-4', title: 'Agua o bebida Zero (0 calorías líquidas)', desc: 'Cambiar bebidas azucaradas o jugos con azúcar por agua, café/té sin azúcar o Zero.', done: false },
+            { id: 'h-5', title: 'Estrategia de fin de semana', desc: 'Si toca chatarra: desayuno liviano, una sola porción sin repetir y once ligera.', done: false },
+            { id: 'h-6', title: 'Sin leche, queso ni champiñones', desc: 'Respetar tus gustos siempre para poder sostener el hábito a largo plazo.', done: false }
+        ];
+
+        const DEFAULT_WEIGHT_HISTORY = [
+            {
+                id: 'w-base',
+                date: '05/05/2026',
+                weight: 74.9,
+                fat: 31.1,
+                note: 'InBody270 Real • Músculo: 28.7 kg | Grasa: 23.3 kg | TMB: 1485 kcal'
+            }
+        ];
+
+        // ============================================================
+        // 2. ISO WEEK UTILITIES (Default current week: 28 Dic 2026 - 3 Ene 2027)
+        // ============================================================
+        function getMondayOfDate(d) {
+            const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+            const day = date.getDay();
+            const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+            return new Date(date.setDate(diff));
+        }
+
+        function getISOWeekKey(dateInput = new Date()) {
+            const monday = getMondayOfDate(dateInput);
+            const thursday = new Date(monday);
+            thursday.setDate(monday.getDate() + 3);
+            const isoYear = thursday.getFullYear();
+            const jan4 = new Date(isoYear, 0, 4);
+            const jan4Monday = getMondayOfDate(jan4);
+            const weekNum = Math.round((monday - jan4Monday) / (7 * 24 * 60 * 60 * 1000)) + 1;
+            return `${isoYear}-W${String(weekNum).padStart(2, '0')}`;
+        }
+
+        function getMondayFromWeekKey(weekKey) {
+            const match = /^(\d{4})-W(\d{2})$/.exec(String(weekKey || ''));
+            if (!match) return getMondayOfDate(new Date());
+            const year = parseInt(match[1], 10);
+            const week = parseInt(match[2], 10);
+            const jan4 = new Date(year, 0, 4);
+            const jan4Monday = getMondayOfDate(jan4);
+            const target = new Date(jan4Monday);
+            target.setDate(jan4Monday.getDate() + (week - 1) * 7);
+            return target;
+        }
+
+        function shiftWeekKey(weekKey, delta) {
+            const monday = getMondayFromWeekKey(weekKey);
+            monday.setDate(monday.getDate() + delta * 7);
+            return getISOWeekKey(monday);
+        }
+
+        function formatWeekLabel(weekKey) {
+            const match = /^(\d{4})-W(\d{2})$/.exec(String(weekKey || ''));
+            const weekNum = match ? parseInt(match[2], 10) : 1;
+            const mon = getMondayFromWeekKey(weekKey);
+            const sun = new Date(mon);
+            sun.setDate(mon.getDate() + 6);
+            const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            return `Sem ${weekNum} · ${mon.getDate()} ${months[mon.getMonth()]} – ${sun.getDate()} ${months[sun.getMonth()]} ${sun.getFullYear()}`;
+        }
+
+        function getTodayDayIdx() {
+            const d = new Date().getDay();
+            return d === 0 ? 6 : d - 1;
+        }
+
+        // ============================================================
+        // 3. STRICT SANITIZATION (Prevents undefined errors forever)
+        // ============================================================
+        function sanitizeSet(s) {
+            const rawType = String(s?.type || '').toLowerCase();
+            const type = (rawType === 'warm' || rawType === 'calentamiento') ? 'warm' : 'work';
+            const numWeight = Number(s?.weight);
+            return {
+                id: String(s?.id || uid('s')),
+                type,
+                weight: Number.isFinite(numWeight) && numWeight >= 0 ? numWeight : 0,
+                reps: String(s?.reps ?? '12'),
+                done: Boolean(s?.done)
+            };
+        }
+
+        function sanitizeExercise(ex) {
+            const setsArr = Array.isArray(ex?.sets) && ex.sets.length > 0
+                ? ex.sets.map(sanitizeSet)
+                : [sanitizeSet({ type: 'work', weight: 15, reps: '12', done: false })];
+            return {
+                id: String(ex?.id || uid('ex')),
+                name: String(ex?.name || 'Ejercicio en máquina'),
+                note: String(ex?.note || ''),
+                sets: setsArr
+            };
+        }
+
+        function sanitizeTemplate(id, tpl) {
+            const exArr = Array.isArray(tpl?.exercises)
+                ? tpl.exercises.map(ex => ({
+                    id: String(ex?.id || uid('tpl-ex')),
+                    name: String(ex?.name || 'Máquina integrada'),
+                    defaultSets: Math.max(1, parseInt(ex?.defaultSets, 10) || 3),
+                    defaultReps: String(ex?.defaultReps ?? '12'),
+                    defaultWeight: Number.isFinite(Number(ex?.defaultWeight)) ? Number(ex.defaultWeight) : 15,
+                    includeWarmup: Boolean(ex?.includeWarmup),
+                    note: String(ex?.note || '')
+                }))
+                : [];
+            return {
+                id: String(tpl?.id || id || uid('tpl')),
+                name: String(tpl?.name || 'Plantilla'),
+                focus: String(tpl?.focus || ''),
+                exercises: exArr
+            };
+        }
+
+        function sanitizeTemplatesMap(mapObj) {
+            const result = {};
+            if (mapObj && typeof mapObj === 'object') {
+                Object.keys(mapObj).forEach(k => {
+                    if (mapObj[k] && typeof mapObj[k] === 'object') {
+                        result[k] = sanitizeTemplate(k, mapObj[k]);
+                    }
+                });
+            }
+            if (Object.keys(result).length === 0) {
+                return JSON.parse(JSON.stringify(DEFAULT_TEMPLATES));
+            }
+            return result;
+        }
+
+        function sanitizeDay(day, idx) {
+            return {
+                dayIdx: idx,
+                shortName: DAY_SHORT[idx] || 'Día',
+                fullName: DAY_FULL[idx] || 'Día',
+                active: Boolean(day?.active),
+                templateId: String(day?.templateId || (day?.active ? 'personalizado' : 'descanso')),
+                title: String(day?.title || (day?.active ? 'Entrenamiento' : 'Descanso')),
+                benjaNote: String(day?.benjaNote || ''),
+                exercises: Array.isArray(day?.exercises) ? day.exercises.map(sanitizeExercise) : [],
+                coachNotes: Array.isArray(day?.coachNotes) ? day.coachNotes.map(n => ({
+                    id: String(n?.id || uid('cn')),
+                    author: String(n?.author || 'Coach Maickol'),
+                    role: n?.role === 'benja' ? 'benja' : 'maickol',
+                    text: String(n?.text || ''),
+                    date: String(n?.date || '')
+                })).filter(n => n.text.trim().length > 0) : []
+            };
+        }
+
+        function sanitizeWeeksMap(weeksObj) {
+            const out = {};
+            if (weeksObj && typeof weeksObj === 'object') {
+                Object.keys(weeksObj).forEach(wk => {
+                    const w = weeksObj[wk];
+                    if (w && Array.isArray(w.days)) {
+                        const days = [];
+                        for (let i = 0; i < 7; i++) {
+                            days.push(sanitizeDay(w.days[i] || { active: false }, i));
+                        }
+                        out[wk] = {
+                            weekKey: wk,
+                            days
+                        };
+                    }
+                });
+            }
+            return out;
+        }
+
+        function sanitizeHabits(arr) {
+            if (!Array.isArray(arr) || arr.length === 0) {
+                return JSON.parse(JSON.stringify(DEFAULT_HABITS));
+            }
+            return arr.map(h => ({
+                id: String(h?.id || uid('h')),
+                title: String(h?.title || 'Hábito'),
+                desc: String(h?.desc || ''),
+                done: Boolean(h?.done)
+            }));
+        }
+
+        function sanitizeWeights(arr) {
+            if (!Array.isArray(arr) || arr.length === 0) {
+                return JSON.parse(JSON.stringify(DEFAULT_WEIGHT_HISTORY));
+            }
+            return arr.map(w => ({
+                id: String(w?.id || uid('w')),
+                date: String(w?.date || ''),
+                weight: Number.isFinite(Number(w?.weight)) ? Number(w.weight) : 74.9,
+                fat: (w?.fat !== null && w?.fat !== undefined && w?.fat !== '' && Number.isFinite(Number(w.fat))) ? Number(w.fat) : null,
+                note: String(w?.note || '')
+            }));
+        }
+
+        // ============================================================
+        // 4. LOCAL-FIRST STATE & FIREBASE REST ENGINE
+        // ============================================================
+        const currentActualWeek = getISOWeekKey(new Date());
+
+        let state = {
+            role: 'benja',
+            activeTab: 'semana',
+            selectedWeekKey: currentActualWeek,
+            selectedDayIdx: getTodayDayIdx(),
+            selectedTemplateId: 'pecho-triceps',
+            dbUrl: DEFAULT_DB_URL,
+            roomId: DEFAULT_ROOM_ID,
+            updatedAt: 0,
+            pendingSync: false,
+            lastSyncedAt: 0,
+            lastSyncError: '',
+            templates: JSON.parse(JSON.stringify(DEFAULT_TEMPLATES)),
+            weeks: {},
+            habits: JSON.parse(JSON.stringify(DEFAULT_HABITS)),
+            weightHistory: JSON.parse(JSON.stringify(DEFAULT_WEIGHT_HISTORY))
+        };
+
+        let pushDebounceTimer = null;
+        let pollingTimer = null;
+        let isPushing = false;
+        let isPulling = false;
+
+        function getEndpointUrl() {
+            const cleanBase = String(state.dbUrl || DEFAULT_DB_URL).replace(/\/+$/, '');
+            const cleanRoom = encodeURIComponent(String(state.roomId || DEFAULT_ROOM_ID).trim());
+            return `${cleanBase}/salas/${cleanRoom}.json`;
+        }
+
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    role: state.role,
+                    dbUrl: state.dbUrl,
+                    roomId: state.roomId,
+                    updatedAt: state.updatedAt,
+                    pendingSync: state.pendingSync,
+                    lastSyncedAt: state.lastSyncedAt,
+                    templates: state.templates,
+                    weeks: state.weeks,
+                    habits: state.habits,
+                    weightHistory: state.weightHistory
+                }));
+            } catch (e) {
+                console.error('Error guardando en localStorage:', e);
+            }
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object') return false;
+
+                state.role = parsed.role === 'maickol' ? 'maickol' : 'benja';
+                state.dbUrl = String(parsed.dbUrl || DEFAULT_DB_URL).replace(/\/+$/, '');
+                state.roomId = String(parsed.roomId || DEFAULT_ROOM_ID).trim();
+                state.updatedAt = Number(parsed.updatedAt) || 0;
+                state.pendingSync = Boolean(parsed.pendingSync);
+                state.lastSyncedAt = Number(parsed.lastSyncedAt) || 0;
+                state.templates = sanitizeTemplatesMap(parsed.templates);
+                state.weeks = sanitizeWeeksMap(parsed.weeks);
+                state.habits = sanitizeHabits(parsed.habits);
+                state.weightHistory = sanitizeWeights(parsed.weightHistory);
+                return true;
+            } catch (e) {
+                console.warn('Error leyendo localStorage v4:', e);
+                return false;
+            }
+        }
+
+        function applyRemotePayload(remote) {
+            if (!remote || typeof remote !== 'object') return;
+            state.updatedAt = Number(remote.updatedAt) || Date.now();
+            state.templates = sanitizeTemplatesMap(remote.templates);
+            state.weeks = sanitizeWeeksMap(remote.weeks);
+            state.habits = sanitizeHabits(remote.habits);
+            state.weightHistory = sanitizeWeights(remote.weightHistory);
+            state.pendingSync = false;
+            state.lastSyncedAt = Date.now();
+            state.lastSyncError = '';
+            saveToLocalStorage();
+        }
+
+        function formatHHMM(ts) {
+            if (!ts) return '';
+            return new Date(ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function setSyncUI(mode, customText = '') {
+            const dot = document.getElementById('sync-dot');
+            const label = document.getElementById('sync-label');
+            const btn = document.getElementById('sync-status-btn');
+            if (!dot || !label || !btn) return;
+
+            if (mode === 'synced') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+                btn.className = 'flex items-center gap-1.5 text-[11px] font-semibold mt-0.5 text-emerald-400 hover:opacity-80 transition-opacity truncate max-w-full';
+                label.textContent = customText || `Guardado en nube ${formatHHMM(state.lastSyncedAt)}`;
+            } else if (mode === 'pending') {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+                btn.className = 'flex items-center gap-1.5 text-[11px] font-semibold mt-0.5 text-amber-400 hover:opacity-80 transition-opacity truncate max-w-full';
+                label.textContent = customText || 'Guardando / Pendiente local...';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
+                btn.className = 'flex items-center gap-1.5 text-[11px] font-semibold mt-0.5 text-rose-400 hover:opacity-80 transition-opacity truncate max-w-full';
+                label.textContent = customText || 'Solo local - Error nube (ver)';
+            }
+        }
+
+        function formatHttpError(status) {
+            if (status === 401 || status === 403) return `Error de permisos (${status}) en Reglas de Firebase`;
+            if (status === 404) return `Ruta no encontrada (404) en URL Firebase`;
+            return `Error del servidor Firebase (HTTP ${status})`;
+        }
+
+        // Local-First Save: writes IMMEDIATELY to localStorage, marks pendingSync = true, debounces PUT 1.5s
+        function markDirtyAndSave(shouldRender = true) {
+            state.updatedAt = Date.now();
+            state.pendingSync = true;
+            saveToLocalStorage();
+            setSyncUI('pending', 'Pendiente local • Subiendo...');
+
+            if (shouldRender) renderAll();
+
+            clearTimeout(pushDebounceTimer);
+            pushDebounceTimer = setTimeout(() => {
+                pushToFirebase(false);
+            }, 1500);
+        }
+
+        async function pushToFirebase(isManual = false) {
+            if (isPushing) return;
+            isPushing = true;
+            setSyncUI('pending', isManual ? 'Subiendo cambios...' : 'Guardando en nube...');
+
+            try {
+                const payload = {
+                    version: 4,
+                    updatedAt: state.updatedAt || Date.now(),
+                    templates: state.templates,
+                    weeks: state.weeks,
+                    habits: state.habits,
+                    weightHistory: state.weightHistory
+                };
+
+                const res = await fetch(getEndpointUrl(), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!res.ok) {
+                    throw new Error(formatHttpError(res.status));
+                }
+
+                state.pendingSync = false;
+                state.lastSyncedAt = Date.now();
+                state.lastSyncError = '';
+                saveToLocalStorage();
+                setSyncUI('synced', `Guardado en nube ${formatHHMM(state.lastSyncedAt)}`);
+                if (isManual) showToast('Cambios subidos correctamente a la nube ☁️');
+            } catch (err) {
+                const isNetwork = err instanceof TypeError;
+                const msg = isNetwork ? 'Solo local - sin señal' : (err.message || 'Error al subir a Firebase');
+                state.pendingSync = true;
+                state.lastSyncError = msg;
+                saveToLocalStorage();
+                setSyncUI('error', msg);
+                if (isManual) showToast(msg, 'error');
+            } finally {
+                isPushing = false;
+            }
+        }
+
+        // Strict Non-Destructive Pull: NEVER overwrites if pendingSync === true or remote.updatedAt <= local.updatedAt
+        async function pullFromFirebase(options = { force: false, silent: true }) {
+            if (isPulling || isPushing) return;
+            if (!options.force && state.pendingSync) return;
+
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            const isTyping = (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT');
+            if (!options.force && isTyping) return;
+
+            isPulling = true;
+            try {
+                const res = await fetch(getEndpointUrl(), { cache: 'no-store' });
+                if (!res.ok) {
+                    throw new Error(formatHttpError(res.status));
+                }
+                const remote = await res.json();
+
+                if (!remote || typeof remote !== 'object') {
+                    state.lastSyncError = '';
+                    if (options.force) {
+                        showToast('La nube está vacía en esta sala.');
+                    }
+                    setSyncUI(state.pendingSync ? 'pending' : 'synced', state.pendingSync ? 'Pendiente local' : 'Nube conectada (vacía)');
+                    return;
+                }
+
+                const remoteUpdatedAt = Number(remote.updatedAt) || 0;
+                const localUpdatedAt = Number(state.updatedAt) || 0;
+
+                if (options.force || (remoteUpdatedAt > localUpdatedAt && !state.pendingSync)) {
+                    applyRemotePayload(remote);
+                    ensureWeekExists(state.selectedWeekKey, false);
+                    renderAll();
+                    setSyncUI('synced', `Actualizado ${formatHHMM(state.lastSyncedAt)}`);
+                    if (!options.silent || options.force) {
+                        showToast('Datos actualizados desde la nube 🔄');
+                    }
+                } else {
+                    state.lastSyncError = '';
+                    if (state.lastSyncedAt) {
+                        setSyncUI('synced', `Guardado en nube ${formatHHMM(state.lastSyncedAt)}`);
+                    } else {
+                        setSyncUI('synced', 'En vivo (al día)');
+                    }
+                }
+            } catch (err) {
+                const isNetwork = err instanceof TypeError;
+                const msg = isNetwork ? 'Solo local - sin señal' : (err.message || 'Error al leer Firebase');
+                state.lastSyncError = msg;
+                setSyncUI('error', msg);
+                if (options.force) showToast(msg, 'error');
+            } finally {
+                isPulling = false;
+            }
+        }
+
+        function startSafePolling() {
+            if (pollingTimer) clearInterval(pollingTimer);
+            pollingTimer = setInterval(() => {
+                if (document.visibilityState === 'visible' && !state.pendingSync && !isPushing) {
+                    pullFromFirebase({ force: false, silent: false });
+                }
+            }, 10000);
+        }
+
+        // ============================================================
+        // 5. WEEK & TEMPLATE BUILDERS
+        // ============================================================
+        function getLatestWeightForMachine(machineName, excludeWeekKey = null) {
+            const norm = String(machineName || '').trim().toLowerCase();
+            if (!norm) return null;
+            const keys = Object.keys(state.weeks).filter(k => k !== excludeWeekKey).sort().reverse();
+            for (const wk of keys) {
+                const w = state.weeks[wk];
+                if (!w || !Array.isArray(w.days)) continue;
+                for (let i = w.days.length - 1; i >= 0; i--) {
+                    const d = w.days[i];
+                    if (!d || !Array.isArray(d.exercises)) continue;
+                    for (const ex of d.exercises) {
+                        if (String(ex.name || '').trim().toLowerCase() === norm && Array.isArray(ex.sets)) {
+                            const workSets = ex.sets.filter(s => s.type === 'work' && Number(s.weight) > 0);
+                            if (workSets.length > 0) return Number(workSets[workSets.length - 1].weight);
+                            const anyW = ex.sets.filter(s => Number(s.weight) > 0);
+                            if (anyW.length > 0) return Number(anyW[anyW.length - 1].weight);
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        function buildExercisesFromTemplate(templateId, targetWeekKey) {
+            const tpl = state.templates[templateId];
+            if (!tpl || !Array.isArray(tpl.exercises)) return [];
+
+            return tpl.exercises.map(ex => {
+                const carried = getLatestWeightForMachine(ex.name, targetWeekKey);
+                const workWeight = carried !== null ? carried : (Number(ex.defaultWeight) || 0);
+                const count = Math.max(1, parseInt(ex.defaultSets, 10) || 3);
+                const sets = [];
+
+                if (ex.includeWarmup) {
+                    const warmW = workWeight > 0 ? Math.max(5, Math.round(workWeight * 0.6)) : 0;
+                    sets.push(sanitizeSet({ type: 'warm', weight: warmW, reps: '15', done: false }));
+                }
+                for (let i = 0; i < count; i++) {
+                    sets.push(sanitizeSet({ type: 'work', weight: workWeight, reps: String(ex.defaultReps || '12'), done: false }));
+                }
+
+                return sanitizeExercise({
+                    name: ex.name,
+                    note: ex.note || '',
+                    sets
+                });
+            });
+        }
+
+        function buildDefaultRestDay() {
+            return [
+                sanitizeExercise({
+                    name: 'Caminata suave / Descanso activo (Opcional)',
+                    note: 'Mantener hidratación y regla del 70% en comidas',
+                    sets: [{ type: 'work', weight: 0, reps: '30 min', done: false }]
+                })
+            ];
+        }
+
+        function createWeek(weekKey) {
+            const plan = [
+                { active: true, tpl: 'pecho-triceps' },
+                { active: true, tpl: 'pierna' },
+                { active: false, tpl: 'descanso' },
+                { active: true, tpl: 'espalda-biceps' },
+                { active: true, tpl: 'full-body-cardio' },
+                { active: false, tpl: 'descanso' },
+                { active: false, tpl: 'descanso' }
+            ];
+
+            const days = plan.map((p, idx) => {
+                const tpl = state.templates[p.tpl];
+                const isAct = p.active && Boolean(tpl);
+                return sanitizeDay({
+                    active: isAct,
+                    templateId: isAct ? p.tpl : 'descanso',
+                    title: isAct ? tpl.name : 'Descanso',
+                    exercises: isAct ? buildExercisesFromTemplate(p.tpl, weekKey) : buildDefaultRestDay(),
+                    benjaNote: '',
+                    coachNotes: []
+                }, idx);
+            });
+
+            state.weeks[weekKey] = { weekKey, days };
+        }
+
+        function ensureWeekExists(weekKey, triggerSaveIfCreated = false) {
+            if (!state.weeks[weekKey]) {
+                createWeek(weekKey);
+                if (triggerSaveIfCreated) markDirtyAndSave(false);
+            }
+            return state.weeks[weekKey];
+        }
+
+        function getActiveDay() {
+            const w = ensureWeekExists(state.selectedWeekKey, false);
+            return w.days[state.selectedDayIdx] || w.days[0];
+        }
+
+        function changeWeek(delta) {
+            state.selectedWeekKey = shiftWeekKey(state.selectedWeekKey, delta);
+            ensureWeekExists(state.selectedWeekKey, false);
+            saveToLocalStorage();
+            renderAll();
+        }
+
+        function goToToday() {
+            state.selectedWeekKey = getISOWeekKey(new Date());
+            state.selectedDayIdx = getTodayDayIdx();
+            ensureWeekExists(state.selectedWeekKey, false);
+            saveToLocalStorage();
+            renderAll();
+        }
+
+        // ============================================================
+        // 6. PLANIFICAR SEMANA & CAMBIAR PLANTILLA DEL DÍA
+        // ============================================================
+        function openPlanWeekModal() {
+            const w = ensureWeekExists(state.selectedWeekKey, false);
+            const tplList = Object.values(state.templates);
+
+            const rows = w.days.map((d, idx) => {
+                const opts = tplList.map(t => `<option value="${t.id}" ${d.templateId === t.id ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')
+                    + `<option value="personalizado" ${d.templateId === 'personalizado' ? 'selected' : ''}>Personalizado (mantener)</option>`;
+                return `
+                    <div class="p-3 rounded-2xl bg-appbg border ${d.active ? 'border-emerald-500/40' : 'border-appborder'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <input type="checkbox" id="plan-act-${idx}" ${d.active ? 'checked' : ''} onchange="togglePlanRow(${idx})" class="w-5 h-5 rounded accent-emerald-500">
+                            <span class="text-sm font-bold text-white">${d.fullName}</span>
+                        </label>
+                        <select id="plan-tpl-${idx}" ${!d.active ? 'disabled' : ''} class="bg-appcard border border-appborder rounded-xl px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">
+                            ${opts}
+                        </select>
+                    </div>
+                `;
+            }).join('');
+
+            openModal('Planificar Semana', `
+                <p class="text-xs text-gray-400">${formatWeekLabel(state.selectedWeekKey)} • Marca los días que vas al gym y asigna su plantilla base.</p>
+                <div class="space-y-2">${rows}</div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:bg-appcard2">Cancelar</button>
+                    <button onclick="applyWeekPlan()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Aplicar Plan</button>
+                </div>
+            `);
+        }
+
+        function togglePlanRow(idx) {
+            const cb = document.getElementById(`plan-act-${idx}`);
+            const sel = document.getElementById(`plan-tpl-${idx}`);
+            if (cb && sel) {
+                sel.disabled = !cb.checked;
+                if (cb.checked && sel.value === 'personalizado') {
+                    const first = Object.keys(state.templates)[0];
+                    if (first) sel.value = first;
+                }
+            }
+        }
+
+        function applyWeekPlan() {
+            const w = ensureWeekExists(state.selectedWeekKey, false);
+            w.days.forEach((d, idx) => {
+                const cb = document.getElementById(`plan-act-${idx}`);
+                const sel = document.getElementById(`plan-tpl-${idx}`);
+                if (!cb || !sel) return;
+
+                if (!cb.checked) {
+                    d.active = false;
+                    d.templateId = 'descanso';
+                    d.title = 'Descanso';
+                    d.exercises = buildDefaultRestDay();
+                } else {
+                    const chosen = sel.value;
+                    const changed = !d.active || d.templateId !== chosen;
+                    d.active = true;
+                    d.templateId = chosen;
+                    if (chosen === 'personalizado') {
+                        d.title = 'Personalizado';
+                    } else if (state.templates[chosen]) {
+                        d.title = state.templates[chosen].name;
+                        const hasDone = d.exercises.some(ex => ex.sets.some(s => s.done));
+                        if (changed && !hasDone) {
+                            d.exercises = buildExercisesFromTemplate(chosen, state.selectedWeekKey);
+                        }
+                    }
+                }
+            });
+            closeModal();
+            showToast('Plan semanal guardado 📅');
+            markDirtyAndSave(true);
+        }
+
+        function openChangeDayTemplateModal() {
+            const day = getActiveDay();
+            const hasDone = day.exercises.some(ex => ex.sets.some(s => s.done));
+            const tplList = Object.values(state.templates);
+
+            const buttons = tplList.map(t => `
+                <button onclick="requestApplyTemplateToDay('${t.id}')" class="w-full text-left p-3.5 rounded-2xl bg-appbg hover:bg-appcard2 border border-appborder flex items-center justify-between gap-2 transition-colors">
+                    <div>
+                        <p class="text-sm font-bold text-white">${escapeHtml(t.name)}</p>
+                        <p class="text-[11px] text-gray-400">${t.exercises.length} ejercicios • ${escapeHtml(t.focus)}</p>
+                    </div>
+                    <span class="text-xs font-bold text-emerald-400 shrink-0">Aplicar</span>
+                </button>
+            `).join('');
+
+            openModal(`Cambiar plantilla (${day.fullName})`, `
+                ${hasDone ? '<div class="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-300">Este día ya tiene series marcadas. Si aplicas otra plantilla se te pedirá confirmación antes de reemplazar.</div>' : ''}
+                <div class="space-y-2">${buttons}</div>
+            `);
+        }
+
+        function requestApplyTemplateToDay(templateId) {
+            const day = getActiveDay();
+            const tpl = state.templates[templateId];
+            if (!tpl) return;
+            const hasDone = day.exercises.some(ex => ex.sets.some(s => s.done));
+
+            if (hasDone) {
+                openModal('Confirmar reemplazo', `
+                    <p class="text-sm text-gray-200">El día <strong>${day.fullName}</strong> ya tiene series marcadas como completadas. ¿Reemplazar por <strong>${escapeHtml(tpl.name)}</strong>?</p>
+                    <div class="flex justify-end gap-2 pt-3">
+                        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:bg-appcard2">Cancelar</button>
+                        <button onclick="applyTemplateToDay('${templateId}')" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">Sí, reemplazar</button>
+                    </div>
+                `);
+            } else {
+                applyTemplateToDay(templateId);
+            }
+        }
+
+        function applyTemplateToDay(templateId) {
+            const day = getActiveDay();
+            const tpl = state.templates[templateId];
+            if (!tpl) return;
+            day.active = true;
+            day.templateId = templateId;
+            day.title = tpl.name;
+            day.exercises = buildExercisesFromTemplate(templateId, state.selectedWeekKey);
+            closeModal();
+            showToast(`Plantilla "${tpl.name}" aplicada ✅`);
+            markDirtyAndSave(true);
+        }
+
+        // ============================================================
+        // 7. WORKOUT ACTIONS (SETS, EXERCISES, NOTES, COACH)
+        // ============================================================
+        function selectDay(idx) {
+            state.selectedDayIdx = idx;
+            renderSemana();
+        }
+
+        function toggleSetType(exId, setId) {
+            const ex = getActiveDay().exercises.find(e => e.id === exId);
+            const s = ex?.sets.find(item => item.id === setId);
+            if (!s) return;
+            s.type = s.type === 'warm' ? 'work' : 'warm';
+            markDirtyAndSave(true);
+        }
+
+        function toggleSetDone(exId, setId) {
+            const ex = getActiveDay().exercises.find(e => e.id === exId);
+            const s = ex?.sets.find(item => item.id === setId);
+            if (!s) return;
+            s.done = !s.done;
+            markDirtyAndSave(true);
+        }
+
+        function updateSetField(exId, setId, field, value) {
+            const ex = getActiveDay().exercises.find(e => e.id === exId);
+            const s = ex?.sets.find(item => item.id === setId);
+            if (!s) return;
+            s[field] = field === 'weight' ? (Number(value) >= 0 ? Number(value) : 0) : String(value);
+            markDirtyAndSave(false);
+        }
+
+        function addSet(exId, type = 'work') {
+            const ex = getActiveDay().exercises.find(e => e.id === exId);
+            if (!ex) return;
+            const last = ex.sets[ex.sets.length - 1];
+            const weight = type === 'warm'
+                ? (last ? Math.max(5, Math.round(last.weight * 0.6)) : 10)
+                : (last ? last.weight : 15);
+            ex.sets.push(sanitizeSet({ type, weight, reps: type === 'warm' ? '15' : (last?.reps || '12'), done: false }));
+            markDirtyAndSave(true);
+        }
+
+        function removeSet(exId, setId) {
+            const ex = getActiveDay().exercises.find(e => e.id === exId);
+            if (!ex || ex.sets.length <= 1) {
+                showToast('Cada ejercicio requiere al menos 1 serie', 'error');
+                return;
+            }
+            ex.sets = ex.sets.filter(s => s.id !== setId);
+            markDirtyAndSave(true);
+        }
+
+        function updateExerciseNote(exId, value) {
+            const ex = getActiveDay().exercises.find(e => e.id === exId);
+            if (!ex) return;
+            ex.note = String(value || '');
+            markDirtyAndSave(false);
+        }
+
+        function updateBenjaDayNote(value) {
+            getActiveDay().benjaNote = String(value || '');
+            markDirtyAndSave(false);
+        }
+
+        function openAddExerciseModal() {
+            openModal('Agregar Ejercicio al Día', `
+                <form onsubmit="handleAddExercise(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">Nombre de la máquina o cardio *</label>
+                        <input type="text" id="add-ex-name" required placeholder="Ej: Remo convergente máquina" class="w-full bg-appbg border border-appborder rounded-2xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1">Series</label>
+                            <input type="number" id="add-ex-sets" min="1" max="8" value="3" class="w-full bg-appbg border border-appborder rounded-2xl px-3 py-2 text-sm text-white text-center">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1">Peso (kg)</label>
+                            <input type="number" step="0.5" id="add-ex-weight" value="15" class="w-full bg-appbg border border-appborder rounded-2xl px-3 py-2 text-sm text-white text-center">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1">Reps</label>
+                            <input type="text" id="add-ex-reps" value="12" class="w-full bg-appbg border border-appborder rounded-2xl px-3 py-2 text-sm text-white text-center">
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2 text-xs text-amber-300 cursor-pointer">
+                        <input type="checkbox" id="add-ex-warm" class="rounded accent-amber-500"> Incluir 1 serie de calentamiento (C)
+                    </label>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:bg-appcard2">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Agregar</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function handleAddExercise(e) {
+            e.preventDefault();
+            const name = document.getElementById('add-ex-name').value.trim();
+            if (!name) return;
+            const count = Math.max(1, parseInt(document.getElementById('add-ex-sets').value, 10) || 3);
+            const w = Number(document.getElementById('add-ex-weight').value) || 0;
+            const reps = document.getElementById('add-ex-reps').value.trim() || '12';
+            const warm = document.getElementById('add-ex-warm').checked;
+
+            const sets = [];
+            if (warm) sets.push(sanitizeSet({ type: 'warm', weight: Math.max(5, Math.round(w * 0.6)), reps: '15', done: false }));
+            for (let i = 0; i < count; i++) sets.push(sanitizeSet({ type: 'work', weight: w, reps, done: false }));
+
+            getActiveDay().exercises.push(sanitizeExercise({ name, note: '', sets }));
+            closeModal();
+            showToast('Ejercicio agregado');
+            markDirtyAndSave(true);
+        }
+
+        function removeExercise(exId) {
+            const day = getActiveDay();
+            day.exercises = day.exercises.filter(e => e.id !== exId);
+            markDirtyAndSave(true);
+        }
+
+        function handleAddCoachComment(e) {
+            e.preventDefault();
+            const inp = document.getElementById('coach-input');
+            const text = inp.value.trim();
+            if (!text) return;
+
+            const isCoach = state.role === 'maickol';
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('es-CL', { day: '2-digit', month: 'short' }) + ' ' + formatHHMM(now.getTime());
+
+            getActiveDay().coachNotes.push({
+                id: uid('cn'),
+                author: isCoach ? 'Coach Maickol' : 'Benja',
+                role: state.role,
+                text,
+                date: dateStr
+            });
+            inp.value = '';
+            showToast('Comentario guardado');
+            markDirtyAndSave(true);
+        }
+
+        function removeCoachComment(noteId) {
+            const day = getActiveDay();
+            day.coachNotes = day.coachNotes.filter(n => n.id !== noteId);
+            markDirtyAndSave(true);
+        }
+
+        // ============================================================
+        // 8. TEMPLATES CRUD
+        // ============================================================
+        function openCreateTemplateModal() {
+            openModal('Nueva Plantilla', `
+                <form onsubmit="handleCreateTemplate(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">Nombre *</label>
+                        <input type="text" id="new-tpl-name" required placeholder="Ej: Hombro / Core + Cardio" class="w-full bg-appbg border border-appborder rounded-2xl px-3.5 py-2.5 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">Enfoque</label>
+                        <input type="text" id="new-tpl-focus" placeholder="Ej: Máquinas de hombro y caminadora" class="w-full bg-appbg border border-appborder rounded-2xl px-3.5 py-2.5 text-sm text-white">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:bg-appcard2">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Crear</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function handleCreateTemplate(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-tpl-name').value.trim();
+            const focus = document.getElementById('new-tpl-focus').value.trim();
+            if (!name) return;
+            const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Math.floor(Math.random() * 90 + 10);
+            state.templates[id] = sanitizeTemplate(id, {
+                id,
+                name,
+                focus,
+                exercises: [{ name: 'Caminadora Inclinada', defaultSets: 1, defaultReps: '20 min', defaultWeight: 0, includeWarmup: false, note: '' }]
+            });
+            state.selectedTemplateId = id;
+            closeModal();
+            showToast(`Plantilla "${name}" creada`);
+            markDirtyAndSave(true);
+        }
+
+        function updateTemplateMeta(tplId, field, value) {
+            if (!state.templates[tplId]) return;
+            state.templates[tplId][field] = String(value || '');
+            markDirtyAndSave(field === 'name');
+        }
+
+        function updateTemplateEx(tplId, exId, field, value) {
+            const tpl = state.templates[tplId];
+            const ex = tpl?.exercises.find(e => e.id === exId);
+            if (!ex) return;
+            if (field === 'defaultSets') ex[field] = Math.max(1, parseInt(value, 10) || 1);
+            else if (field === 'defaultWeight') ex[field] = Number(value) >= 0 ? Number(value) : 0;
+            else if (field === 'includeWarmup') ex[field] = Boolean(value);
+            else ex[field] = String(value || '');
+            markDirtyAndSave(field === 'includeWarmup');
+        }
+
+        function addTemplateEx(tplId) {
+            const tpl = state.templates[tplId];
+            if (!tpl) return;
+            tpl.exercises.push({
+                id: uid('tpl-ex'),
+                name: 'Nueva Máquina',
+                defaultSets: 3,
+                defaultReps: '12',
+                defaultWeight: 15,
+                includeWarmup: false,
+                note: ''
+            });
+            markDirtyAndSave(true);
+        }
+
+        function removeTemplateEx(tplId, exId) {
+            const tpl = state.templates[tplId];
+            if (!tpl) return;
+            tpl.exercises = tpl.exercises.filter(e => e.id !== exId);
+            markDirtyAndSave(true);
+        }
+
+        function deleteTemplate(tplId) {
+            if (Object.keys(state.templates).length <= 1) {
+                showToast('Debes conservar al menos 1 plantilla', 'error');
+                return;
+            }
+            delete state.templates[tplId];
+            state.selectedTemplateId = Object.keys(state.templates)[0];
+            showToast('Plantilla eliminada');
+            markDirtyAndSave(true);
+        }
+
+        // ============================================================
+        // 9. WEIGHT & HABITS
+        // ============================================================
+        function handleAddWeight(e) {
+            e.preventDefault();
+            const w = Number(document.getElementById('input-weight').value);
+            const fRaw = document.getElementById('input-fat').value;
+            const fat = fRaw !== '' && Number.isFinite(Number(fRaw)) ? Number(fRaw) : null;
+            const note = document.getElementById('input-weight-note').value.trim();
+            if (!Number.isFinite(w) || w <= 0) return;
+
+            const today = new Date().toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            state.weightHistory.unshift({ id: uid('w'), date: today, weight: w, fat, note });
+            document.getElementById('input-weight').value = '';
+            document.getElementById('input-fat').value = '';
+            document.getElementById('input-weight-note').value = '';
+            showToast(`Pesaje guardado: ${w} kg`);
+            markDirtyAndSave(true);
+        }
+
+        function deleteWeight(id) {
+            state.weightHistory = state.weightHistory.filter(w => w.id !== id);
+            markDirtyAndSave(true);
+        }
+
+        function toggleHabit(id) {
+            const h = state.habits.find(item => item.id === id);
+            if (!h) return;
+            h.done = !h.done;
+            markDirtyAndSave(true);
+        }
+
+        function resetHabitsChecks() {
+            state.habits.forEach(h => { h.done = false; });
+            showToast('Checklist reiniciado para hoy');
+            markDirtyAndSave(true);
+        }
+
+        function openAddHabitModal() {
+            openModal('Agregar Hábito', `
+                <form onsubmit="handleAddHabit(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">Título *</label>
+                        <input type="text" id="new-habit-title" required placeholder="Ej: Tomar 2L de agua" class="w-full bg-appbg border border-appborder rounded-2xl px-3.5 py-2.5 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">Detalle</label>
+                        <input type="text" id="new-habit-desc" placeholder="Ej: Botella al lado del PC mientras estudio" class="w-full bg-appbg border border-appborder rounded-2xl px-3.5 py-2.5 text-sm text-white">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:bg-appcard2">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Agregar</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function handleAddHabit(e) {
+            e.preventDefault();
+            const title = document.getElementById('new-habit-title').value.trim();
+            const desc = document.getElementById('new-habit-desc').value.trim();
+            if (!title) return;
+            state.habits.push({ id: uid('h'), title, desc, done: false });
+            closeModal();
+            markDirtyAndSave(true);
+        }
+
+        function deleteHabit(id) {
+            state.habits = state.habits.filter(h => h.id !== id);
+            markDirtyAndSave(true);
+        }
+
+        // ============================================================
+        // 10. SYNC MODAL, FORCE PUSH/PULL, JSON BACKUP & WHATSAPP
+        // ============================================================
+        function openSyncModal() {
+            const base = window.location.origin + window.location.pathname;
+            const coachLink = `${base}?role=coach&room=${encodeURIComponent(state.roomId)}&db=${encodeURIComponent(state.dbUrl)}`;
+
+            const statusBadge = state.lastSyncError
+                ? `<div class="p-3 rounded-2xl bg-rose-950/50 border border-rose-500/40 text-xs text-rose-300"><strong>Último error:</strong> ${escapeHtml(state.lastSyncError)}</div>`
+                : state.pendingSync
+                    ? `<div class="p-3 rounded-2xl bg-amber-950/40 border border-amber-500/40 text-xs text-amber-300">Hay cambios locales pendientes de subir a la nube.</div>`
+                    : `<div class="p-3 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 text-xs text-emerald-300">Al día con la nube ${state.lastSyncedAt ? '(' + formatHHMM(state.lastSyncedAt) + ')' : ''}.</div>`;
+
+            openModal('Sync & Respaldo (Local-First)', `
+                ${statusBadge}
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">URL Firebase Realtime Database</label>
+                        <input type="url" id="sync-db-url" value="${escapeHtml(state.dbUrl)}" class="w-full bg-appbg border border-appborder rounded-2xl px-3.5 py-2 text-xs text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">Sala compartida</label>
+                        <input type="text" id="sync-room-id" value="${escapeHtml(state.roomId)}" class="w-full bg-appbg border border-appborder rounded-2xl px-3.5 py-2 text-xs text-white">
+                    </div>
+                    <button onclick="saveSyncSettingsAndTest()" class="w-full py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">
+                        Probar conexión y guardar config
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-appborder">
+                    <button onclick="pushToFirebase(true)" class="py-2.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                        Subir mis cambios ahora
+                    </button>
+                    <button onclick="confirmForcePull()" class="py-2.5 px-3 rounded-2xl bg-appcard2 hover:bg-gray-700 border border-appborder text-gray-200 text-xs font-bold">
+                        Descargar de la nube
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-appborder">
+                    <button onclick="exportBackupJSON()" class="py-2.5 px-3 rounded-2xl bg-appbg hover:bg-appcard2 border border-appborder text-amber-400 text-xs font-bold">
+                        Exportar respaldo JSON
+                    </button>
+                    <button onclick="document.getElementById('import-json-input').click()" class="py-2.5 px-3 rounded-2xl bg-appbg hover:bg-appcard2 border border-appborder text-sky-400 text-xs font-bold">
+                        Importar respaldo JSON
+                    </button>
+                </div>
+
+                <div class="pt-2 border-t border-appborder space-y-2">
+                    <label class="block text-xs font-bold text-sky-400">Link directo para Coach Maickol:</label>
+                    <div class="flex gap-2">
+                        <input type="text" readonly value="${escapeHtml(coachLink)}" class="flex-1 bg-appbg border border-appborder rounded-xl px-3 py-2 text-[11px] text-gray-400">
+                        <button onclick="copyText('${coachLink.replace(/'/g, "\\'")}', 'Link para Coach Maickol copiado')" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shrink-0">
+                            Copiar
+                        </button>
+                    </div>
+                </div>
+            `);
+        }
+
+        async function saveSyncSettingsAndTest() {
+            const url = document.getElementById('sync-db-url').value.trim().replace(/\/+$/, '');
+            const room = document.getElementById('sync-room-id').value.trim();
+            if (!url || !room) {
+                showToast('Completa URL y Sala', 'error');
+                return;
+            }
+            state.dbUrl = url;
+            state.roomId = room;
+            saveToLocalStorage();
+            await pullFromFirebase({ force: false, silent: true });
+            openSyncModal();
+        }
+
+        function confirmForcePull() {
+            openModal('Confirmar descarga', `
+                <p class="text-sm text-gray-200">Esto reemplazará tu estado local por la copia exacta guardada en Firebase (incluso si tienes cambios pendientes).</p>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button onclick="openSyncModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:bg-appcard2">Cancelar</button>
+                    <button onclick="executeForcePull()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">Sí, descargar</button>
+                </div>
+            `);
+        }
+
+        async function executeForcePull() {
+            closeModal();
+            await pullFromFirebase({ force: true, silent: false });
+        }
+
+        function exportBackupJSON() {
+            const dataStr = JSON.stringify({
+                exportedAt: new Date().toISOString(),
+                version: 4,
+                updatedAt: state.updatedAt,
+                templates: state.templates,
+                weeks: state.weeks,
+                habits: state.habits,
+                weightHistory: state.weightHistory
+            }, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `fitplan_respaldo_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Respaldo JSON descargado');
+        }
+
+        function handleImportJSONFile(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(String(reader.result));
+                    if (!parsed || typeof parsed !== 'object') throw new Error('JSON inválido');
+                    state.templates = sanitizeTemplatesMap(parsed.templates);
+                    state.weeks = sanitizeWeeksMap(parsed.weeks);
+                    state.habits = sanitizeHabits(parsed.habits);
+                    state.weightHistory = sanitizeWeights(parsed.weightHistory);
+                    ensureWeekExists(state.selectedWeekKey, false);
+                    closeModal();
+                    showToast('Respaldo importado y guardado localmente');
+                    markDirtyAndSave(true);
+                } catch (err) {
+                    showToast('Archivo JSON inválido', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function copyText(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (e) {
+                showToast('No se pudo copiar', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function copyWhatsAppSummary() {
+            const day = getActiveDay();
+            const latestW = state.weightHistory[0]?.weight ?? 74.9;
+            const doneH = state.habits.filter(h => h.done).length;
+            let text = `*FitPlan Benja & Maickol*\n`;
+            text += `${formatWeekLabel(state.selectedWeekKey)} · *${day.fullName}: ${day.title}*\n`;
+            text += `Peso: *${latestW} kg* | Hábitos hoy: *${doneH}/${state.habits.length}*\n`;
+
+            day.exercises.forEach(ex => {
+                text += `\n• *${ex.name}*\n`;
+                ex.sets.forEach((s, i) => {
+                    const chk = s.done ? '[OK]' : '[  ]';
+                    const tag = s.type === 'warm' ? 'C' : 'E';
+                    const wStr = s.weight > 0 ? `${s.weight} kg x ` : '';
+                    text += `  ${chk} S${i + 1} (${tag}): ${wStr}${s.reps}\n`;
+                });
+            });
+
+            if (day.benjaNote) text += `\nNota Benja: "${day.benjaNote}"\n`;
+            if (day.coachNotes.length > 0) {
+                const last = day.coachNotes[day.coachNotes.length - 1];
+                text += `Coach (${last.author}): "${last.text}"\n`;
+            }
+            copyText(text, 'Resumen copiado para WhatsApp');
+        }
+
+        // ============================================================
+        // 11. RENDERING FUNCTIONS
+        // ============================================================
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderSemana() {
+            const week = ensureWeekExists(state.selectedWeekKey, false);
+            document.getElementById('week-title-display').textContent = formatWeekLabel(state.selectedWeekKey);
+
+            const badge = document.getElementById('week-badge');
+            const actual = getISOWeekKey(new Date());
+            if (state.selectedWeekKey === actual) {
+                badge.textContent = 'Semana Actual';
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+            } else if (state.selectedWeekKey < actual) {
+                badge.textContent = 'Historial';
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-appcard2 text-gray-400 border border-appborder';
+            } else {
+                badge.textContent = 'Planificada';
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30';
+            }
+
+            let totalSets = 0, doneSets = 0;
+            week.days.forEach(d => {
+                if (d.active) d.exercises.forEach(ex => {
+                    totalSets += ex.sets.length;
+                    doneSets += ex.sets.filter(s => s.done).length;
+                });
+            });
+            document.getElementById('week-progress-text').textContent = `${doneSets}/${totalSets}`;
+
+            // Day pills
+            document.getElementById('day-pills').innerHTML = week.days.map((d, idx) => {
+                const sel = idx === state.selectedDayIdx;
+                let t = 0, c = 0;
+                d.exercises.forEach(ex => { t += ex.sets.length; c += ex.sets.filter(s => s.done).length; });
+                const allDone = d.active && t > 0 && c === t;
+
+                let cls = 'p-2 rounded-2xl border text-center transition-all flex flex-col items-center gap-1 ';
+                if (sel) cls += state.role === 'maickol' ? 'bg-sky-950/60 border-sky-500 text-white' : 'bg-emerald-950/60 border-emerald-500 text-white';
+                else if (d.active) cls += 'bg-appbg border-appborder text-gray-200 hover:border-gray-600';
+                else cls += 'bg-appbg/40 border-appborder/50 text-gray-500';
+
+                const dot = allDone
+                    ? `<span class="text-[10px] font-extrabold text-emerald-400">✓</span>`
+                    : `<span class="w-2 h-2 rounded-full ${d.active ? 'bg-emerald-400' : 'bg-gray-700'}"></span>`;
+
+                return `
+                    <button onclick="selectDay(${idx})" class="${cls}">
+                        <span class="text-xs font-extrabold">${d.shortName}</span>
+                        ${dot}
+                    </button>
+                `;
+            }).join('');
+
+            // Active day detail
+            const day = getActiveDay();
+            const isCoach = state.role === 'maickol';
+
+            const exHtml = day.exercises.map(ex => {
+                const setsHtml = ex.sets.map((s, sIdx) => {
+                    const isWarm = s.type === 'warm';
+                    const typeBtnCls = isWarm
+                        ? 'bg-amber-500/15 text-amber-400 border-amber-500/40'
+                        : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40';
+                    return `
+                        <div class="grid grid-cols-12 items-center gap-1.5 p-2 rounded-xl border ${s.done ? 'bg-emerald-950/20 border-emerald-500/30 opacity-80' : 'bg-appbg border-appborder'}">
+                            <div class="col-span-4 flex items-center gap-1.5">
+                                <span class="text-[11px] font-bold text-gray-500 w-3.5 text-center">${sIdx + 1}</span>
+                                <button onclick="toggleSetType('${ex.id}', '${s.id}')" class="px-2.5 py-1.5 rounded-lg border text-xs font-extrabold ${typeBtnCls}">
+                                    ${isWarm ? 'C' : 'E'} <span class="hidden sm:inline font-semibold text-[10px]">${isWarm ? 'Calent.' : 'Efectiva'}</span>
+                                </button>
+                            </div>
+                            <div class="col-span-3 relative">
+                                <input type="number" step="0.5" value="${s.weight}" onchange="updateSetField('${ex.id}', '${s.id}', 'weight', this.value)"
+                                    class="w-full bg-appcard border border-appborder rounded-lg pl-2 pr-5 py-2 text-xs sm:text-sm font-bold text-white text-center focus:outline-none focus:border-emerald-500">
+                                <span class="absolute right-1.5 top-2.5 text-[9px] text-gray-500 pointer-events-none">kg</span>
+                            </div>
+                            <div class="col-span-3">
+                                <input type="text" value="${escapeHtml(s.reps)}" onchange="updateSetField('${ex.id}', '${s.id}', 'reps', this.value)"
+                                    class="w-full bg-appcard border border-appborder rounded-lg px-2 py-2 text-xs sm:text-sm font-semibold text-gray-200 text-center focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <div class="col-span-2 flex items-center justify-end gap-1">
+                                <button onclick="toggleSetDone('${ex.id}', '${s.id}')" class="w-8 h-8 rounded-xl border-2 flex items-center justify-center transition-colors ${s.done ? 'bg-emerald-500 border-emerald-500 text-appbg font-extrabold' : 'border-gray-600 text-transparent hover:border-emerald-400'}">
+                                    ✓
+                                </button>
+                                <button onclick="removeSet('${ex.id}', '${s.id}')" class="w-6 h-8 text-gray-500 hover:text-rose-400 text-xs font-bold">✕</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-appcard2/60 border border-appborder rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-bold text-sm sm:text-base text-white">${escapeHtml(ex.name)}</h4>
+                                <input type="text" value="${escapeHtml(ex.note)}" placeholder="Nota técnica / ajuste de máquina..."
+                                    onchange="updateExerciseNote('${ex.id}', this.value)"
+                                    class="mt-0.5 w-full bg-transparent text-xs text-gray-400 focus:text-white focus:outline-none border-b border-transparent focus:border-appborder">
+                            </div>
+                            <button onclick="removeExercise('${ex.id}')" class="text-xs text-gray-500 hover:text-rose-400 px-2 py-1 rounded-lg">Quitar</button>
+                        </div>
+
+                        <div class="grid grid-cols-12 gap-1.5 px-2 text-[10px] uppercase tracking-wider font-bold text-gray-500">
+                            <div class="col-span-4">Tipo</div>
+                            <div class="col-span-3 text-center">Peso</div>
+                            <div class="col-span-3 text-center">Reps</div>
+                            <div class="col-span-2 text-right">Hecho</div>
+                        </div>
+
+                        <div class="space-y-1.5">${setsHtml}</div>
+
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button onclick="addSet('${ex.id}', 'work')" class="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-bold">+ Serie (E)</button>
+                            <button onclick="addSet('${ex.id}', 'warm')" class="px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-400 text-xs font-bold">+ Calentamiento (C)</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const coachNotesHtml = day.coachNotes.length === 0
+                ? `<p class="text-xs text-gray-500 italic">Sin comentarios del Coach para este día.</p>`
+                : day.coachNotes.map(n => `
+                    <div class="p-3 rounded-2xl border ${n.role === 'maickol' ? 'bg-sky-950/30 border-sky-500/40' : 'bg-appbg border-appborder'} space-y-1">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="font-bold ${n.role === 'maickol' ? 'text-sky-400' : 'text-emerald-400'}">${escapeHtml(n.author)}</span>
+                            <div class="flex items-center gap-2 text-gray-500">
+                                <span>${escapeHtml(n.date)}</span>
+                                <button onclick="removeCoachComment('${n.id}')" class="hover:text-rose-400">✕</button>
+                            </div>
+                        </div>
+                        <p class="text-xs sm:text-sm text-gray-200">${escapeHtml(n.text)}</p>
+                    </div>
+                `).join('');
+
+            document.getElementById('active-day-container').innerHTML = `
+                <div class="bg-appcard border border-appborder rounded-3xl p-4 sm:p-6 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-appborder">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${day.active ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-appcard2 text-gray-400'}">${day.active ? 'Día Activo' : 'Descanso'}</span>
+                                <button onclick="openChangeDayTemplateModal()" class="text-xs text-emerald-400 hover:underline font-semibold">Cambiar plantilla del día</button>
+                            </div>
+                            <h3 class="text-lg sm:text-xl font-extrabold text-white mt-1">${day.fullName} · ${escapeHtml(day.title)}</h3>
+                        </div>
+                        <button onclick="openAddExerciseModal()" class="px-3.5 py-2 rounded-2xl bg-appcard2 hover:bg-gray-700 border border-appborder text-emerald-400 text-xs font-bold self-start sm:self-auto">
+                            + Agregar Ejercicio
+                        </button>
+                    </div>
+
+                    <div class="space-y-3">${exHtml}</div>
+
+                    <div class="pt-2">
+                        <label class="block text-xs font-bold text-gray-400 mb-1">Nota personal de Benja (${day.fullName})</label>
+                        <textarea rows="2" onchange="updateBenjaDayNote(this.value)" placeholder="¿Cómo te sentiste hoy? Energía, molestias o metas..."
+                            class="w-full bg-appbg border border-appborder rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-500">${escapeHtml(day.benjaNote)}</textarea>
+                    </div>
+                </div>
+
+                <div class="bg-appcard border ${isCoach ? 'border-sky-500/50' : 'border-appborder'} rounded-3xl p-4 sm:p-6 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h4 class="text-sm sm:text-base font-extrabold text-white">Comentarios del Coach Maickol</h4>
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${isCoach ? 'bg-sky-500/20 text-sky-300' : 'bg-emerald-500/15 text-emerald-300'}">${isCoach ? 'Modo Coach' : 'Modo Benja'}</span>
+                    </div>
+                    <div class="space-y-2">${coachNotesHtml}</div>
+                    <form onsubmit="handleAddCoachComment(event)" class="flex gap-2">
+                        <input type="text" id="coach-input" required placeholder="${isCoach ? 'Deja feedback técnico o ánimo...' : 'Respóndele a Maickol...'}"
+                            class="flex-1 bg-appbg border border-appborder rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500">
+                        <button type="submit" class="px-4 py-2.5 rounded-2xl ${isCoach ? 'bg-sky-600 hover:bg-sky-500' : 'bg-emerald-600 hover:bg-emerald-500'} text-white text-xs font-bold shrink-0">Enviar</button>
+                    </form>
+                </div>
+            `;
+        }
+
+        function renderPlantillas() {
+            const keys = Object.keys(state.templates);
+            if (!state.templates[state.selectedTemplateId] && keys.length > 0) {
+                state.selectedTemplateId = keys[0];
+            }
+
+            document.getElementById('template-tabs').innerHTML = keys.map(k => {
+                const t = state.templates[k];
+                const sel = k === state.selectedTemplateId;
+                return `<button onclick="state.selectedTemplateId='${k}'; renderPlantillas();" class="px-3.5 py-2 rounded-2xl text-xs font-bold border transition-colors ${sel ? 'bg-emerald-600 border-emerald-500 text-white' : 'bg-appbg border-appborder text-gray-300 hover:text-white'}">${escapeHtml(t.name)}</button>`;
+            }).join('');
+
+            const tpl = state.templates[state.selectedTemplateId];
+            if (!tpl) return;
+
+            const exList = tpl.exercises.map((ex, i) => `
+                <div class="p-3.5 rounded-2xl bg-appbg border border-appborder space-y-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-emerald-400">#${i + 1}</span>
+                        <input type="text" value="${escapeHtml(ex.name)}" onchange="updateTemplateEx('${tpl.id}', '${ex.id}', 'name', this.value)"
+                            class="flex-1 bg-appcard border border-appborder rounded-xl px-3 py-1.5 text-sm font-bold text-white">
+                        <button onclick="removeTemplateEx('${tpl.id}', '${ex.id}')" class="text-xs text-gray-500 hover:text-rose-400 px-2">✕</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[10px] text-gray-500 font-bold mb-0.5">Series (E)</label>
+                            <input type="number" min="1" max="8" value="${ex.defaultSets}" onchange="updateTemplateEx('${tpl.id}', '${ex.id}', 'defaultSets', this.value)"
+                                class="w-full bg-appcard border border-appborder rounded-xl px-2 py-1.5 text-xs font-bold text-white text-center">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-gray-500 font-bold mb-0.5">Reps / Min</label>
+                            <input type="text" value="${escapeHtml(ex.defaultReps)}" onchange="updateTemplateEx('${tpl.id}', '${ex.id}', 'defaultReps', this.value)"
+                                class="w-full bg-appcard border border-appborder rounded-xl px-2 py-1.5 text-xs font-bold text-white text-center">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-gray-500 font-bold mb-0.5">Peso Base</label>
+                            <input type="number" step="0.5" value="${ex.defaultWeight}" onchange="updateTemplateEx('${tpl.id}', '${ex.id}', 'defaultWeight', this.value)"
+                                class="w-full bg-appcard border border-appborder rounded-xl px-2 py-1.5 text-xs font-bold text-white text-center">
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <input type="text" value="${escapeHtml(ex.note)}" placeholder="Nota técnica..." onchange="updateTemplateEx('${tpl.id}', '${ex.id}', 'note', this.value)"
+                            class="flex-1 bg-transparent border-b border-appborder text-xs text-gray-400 focus:text-white focus:outline-none py-1">
+                        <label class="flex items-center gap-2 text-xs text-amber-400 shrink-0 cursor-pointer">
+                            <input type="checkbox" ${ex.includeWarmup ? 'checked' : ''} onchange="updateTemplateEx('${tpl.id}', '${ex.id}', 'includeWarmup', this.checked)" class="rounded accent-amber-500">
+                            1 Calentamiento (C)
+                        </label>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('template-editor').innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-400 mb-1">Nombre de plantilla</label>
+                        <input type="text" value="${escapeHtml(tpl.name)}" onchange="updateTemplateMeta('${tpl.id}', 'name', this.value)"
+                            class="w-full bg-appbg border border-appborder rounded-xl px-3 py-2 text-sm font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-400 mb-1">Enfoque</label>
+                        <input type="text" value="${escapeHtml(tpl.focus)}" onchange="updateTemplateMeta('${tpl.id}', 'focus', this.value)"
+                            class="w-full bg-appbg border border-appborder rounded-xl px-3 py-2 text-sm text-gray-200">
+                    </div>
+                </div>
+                <div class="space-y-2.5">${exList}</div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <button onclick="addTemplateEx('${tpl.id}')" class="px-4 py-2 rounded-2xl bg-appcard2 hover:bg-gray-700 border border-appborder text-emerald-400 text-xs font-bold">+ Añadir Máquina / Cardio</button>
+                    <div class="flex gap-2">
+                        <button onclick="requestApplyTemplateToDay('${tpl.id}'); switchTab('semana');" class="px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Aplicar al día actual</button>
+                        <button onclick="deleteTemplate('${tpl.id}')" class="px-3 py-2 rounded-2xl text-rose-400 hover:bg-rose-950/40 text-xs font-bold">Eliminar</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderInBody() {
+            const list = state.weightHistory;
+            document.getElementById('weight-count').textContent = `${list.length} registros`;
+            const latest = list[0]?.weight ?? 74.9;
+            const diff = (latest - 74.9).toFixed(1);
+            const diffBadge = document.getElementById('weight-diff-badge');
+            diffBadge.textContent = Number(diff) === 0 ? 'Base: 74.9 kg' : `Actual: ${latest} kg (${Number(diff) > 0 ? '+' : ''}${diff} kg)`;
+
+            const chrono = [...list].reverse().slice(-8);
+            const maxW = Math.max(...chrono.map(x => x.weight), 78);
+            const minW = Math.min(...chrono.map(x => x.weight), 66);
+            const range = Math.max(maxW - minW, 4);
+
+            document.getElementById('weight-chart').innerHTML = `
+                <div class="flex items-end gap-2.5 h-36 pt-5 min-w-[260px]">
+                    ${chrono.map(e => {
+                        const pct = Math.min(100, Math.max(20, Math.round(((e.weight - minW) / range) * 75 + 20)));
+                        return `
+                            <div class="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+                                <span class="text-[11px] font-bold text-white">${e.weight}</span>
+                                <div class="w-full max-w-[38px] rounded-t-xl bg-gradient-to-t from-emerald-600 to-teal-400" style="height:${pct}%"></div>
+                                <span class="text-[10px] text-gray-400">${escapeHtml(e.date.slice(0, 5))}</span>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+
+            document.getElementById('weight-history-list').innerHTML = list.map(item => `
+                <div class="p-3.5 rounded-2xl bg-appbg border border-appborder flex items-start justify-between gap-2">
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-base font-extrabold text-white">${item.weight} kg</span>
+                            ${item.fat !== null ? `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300">${item.fat}% grasa</span>` : ''}
+                            <span class="text-xs text-gray-400">${escapeHtml(item.date)}</span>
+                        </div>
+                        ${item.note ? `<p class="text-xs text-gray-300 mt-0.5">${escapeHtml(item.note)}</p>` : ''}
+                    </div>
+                    ${item.id !== 'w-base' ? `<button onclick="deleteWeight('${item.id}')" class="text-xs text-gray-500 hover:text-rose-400 px-2">✕</button>` : ''}
+                </div>
+            `).join('');
+        }
+
+        function renderComida() {
+            const done = state.habits.filter(h => h.done).length;
+            document.getElementById('habits-score').textContent = `${done}/${state.habits.length}`;
+
+            document.getElementById('habits-list').innerHTML = state.habits.map(h => `
+                <div class="p-4 rounded-2xl border transition-all flex items-start justify-between gap-3 ${h.done ? 'bg-emerald-950/25 border-emerald-500/40' : 'bg-appbg border-appborder'}">
+                    <div onclick="toggleHabit('${h.id}')" class="flex items-start gap-3 cursor-pointer flex-1">
+                        <div class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 ${h.done ? 'bg-emerald-500 border-emerald-500 text-appbg font-extrabold' : 'border-gray-600 text-transparent'}">✓</div>
+                        <div>
+                            <h4 class="font-bold text-sm ${h.done ? 'text-emerald-300 line-through' : 'text-white'}">${escapeHtml(h.title)}</h4>
+                            ${h.desc ? `<p class="text-xs text-gray-400 mt-0.5">${escapeHtml(h.desc)}</p>` : ''}
+                        </div>
+                    </div>
+                    <button onclick="deleteHabit('${h.id}')" class="text-xs text-gray-500 hover:text-rose-400 px-1">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function renderAll() {
+            renderSemana();
+            renderPlantillas();
+            renderInBody();
+            renderComida();
+        }
+
+        // ============================================================
+        // 12. NAVIGATION, ROLES, MODAL & TOAST
+        // ============================================================
+        function setRole(role) {
+            state.role = role === 'maickol' ? 'maickol' : 'benja';
+            saveToLocalStorage();
+            applyRoleUI();
+            renderAll();
+        }
+
+        function applyRoleUI() {
+            const b = document.getElementById('btn-role-benja');
+            const m = document.getElementById('btn-role-maickol');
+            const banner = document.getElementById('role-banner');
+            if (state.role === 'benja') {
+                b.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow';
+                m.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-gray-400 hover:text-white';
+                banner.className = 'bg-emerald-950/40 border-t border-emerald-900/50 px-4 py-1 text-center text-[11px] text-emerald-300 font-medium';
+                banner.innerHTML = 'Modo <strong>Benja</strong>: Todo se guarda al instante en tu teléfono y se sincroniza seguro a la nube.';
+            } else {
+                m.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-sky-600 text-white shadow';
+                b.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-gray-400 hover:text-white';
+                banner.className = 'bg-sky-950/40 border-t border-sky-900/50 px-4 py-1 text-center text-[11px] text-sky-300 font-medium';
+                banner.innerHTML = 'Modo <strong>Coach Maickol</strong>: Revisa el avance en vivo, edita rutinas y deja comentarios por día.';
+            }
+        }
+
+        function switchTab(tab) {
+            state.activeTab = tab;
+            ['semana', 'plantillas', 'inbody', 'comida'].forEach(t => {
+                document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
+                const d = document.getElementById(`desk-tab-${t}`);
+                const mo = document.getElementById(`mob-tab-${t}`);
+                if (t === tab) {
+                    d.className = 'px-4 py-3 text-sm font-bold border-b-2 border-emerald-500 text-emerald-400 transition-colors';
+                    mo.className = 'flex flex-col items-center gap-1 py-1.5 rounded-xl text-emerald-400 text-[11px] font-bold';
+                } else {
+                    d.className = 'px-4 py-3 text-sm font-bold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors';
+                    mo.className = 'flex flex-col items-center gap-1 py-1.5 rounded-xl text-gray-400 text-[11px] font-bold';
+                }
+            });
+            renderAll();
+        }
+
+        function openModal(title, html) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = html;
+            const ov = document.getElementById('modal-overlay');
+            ov.classList.remove('hidden');
+            ov.classList.add('flex');
+        }
+
+        function closeModal() {
+            const ov = document.getElementById('modal-overlay');
+            ov.classList.add('hidden');
+            ov.classList.remove('flex');
+        }
+
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            const box = document.getElementById('toast-box');
+            const dot = document.getElementById('toast-dot');
+            document.getElementById('toast-msg').textContent = msg;
+
+            if (type === 'error') {
+                box.className = 'bg-appcard border border-rose-500/60 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3';
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0';
+            } else {
+                box.className = 'bg-appcard border border-emerald-500/60 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3';
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+            }
+
+            t.classList.remove('-translate-y-24', 'opacity-0');
+            clearTimeout(window._toastT);
+            window._toastT = setTimeout(() => {
+                t.classList.add('-translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        // ============================================================
+        // 13. BOOTSTRAP (Local-First Initialization)
+        // ============================================================
+        async function bootstrapApp() {
+            const params = new URLSearchParams(window.location.search);
+            const urlDb = params.get('db');
+            const urlRoom = params.get('room') || params.get('sala');
+            const urlRole = params.get('role') || params.get('rol');
+
+            const hadLocal = loadFromLocalStorage();
+
+            if (urlDb) state.dbUrl = urlDb.replace(/\/+$/, '');
+            if (urlRoom) state.roomId = urlRoom.trim();
+            if (urlRole === 'coach' || urlRole === 'maickol') state.role = 'maickol';
+            if (urlRole === 'benja') state.role = 'benja';
+
+            applyRoleUI();
+
+            if (hadLocal) {
+                ensureWeekExists(state.selectedWeekKey, false);
+                renderAll();
+                if (state.pendingSync) {
+                    setSyncUI('pending', 'Cambios locales pendientes...');
+                    pushToFirebase(false);
+                } else {
+                    setSyncUI('synced', state.lastSyncedAt ? `Guardado en nube ${formatHHMM(state.lastSyncedAt)}` : 'Local listo • Verificando nube...');
+                    pullFromFirebase({ force: false, silent: true });
+                }
+            } else {
+                // LocalStorage empty -> try reading Firebase FIRST before creating defaults
+                setSyncUI('pending', 'Consultando Firebase...');
+                await pullFromFirebase({ force: true, silent: true });
+                if (Object.keys(state.weeks).length === 0) {
+                    ensureWeekExists(state.selectedWeekKey, false);
+                    state.updatedAt = Date.now();
+                    saveToLocalStorage();
+                }
+                renderAll();
+            }
+
+            startSafePolling();
+        }
+
+        window.addEventListener('DOMContentLoaded', bootstrapApp);
+    </script>
+</body>
+</html>
